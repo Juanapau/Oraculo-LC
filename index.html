@@ -834,8 +834,11 @@ const vHoy=nueva=>{
 /* Vuelve al mazo cerrado, salvo que haya algo a medio escribir */
 const cerrarCarta=()=>{if(!(D.borr.azar||'').trim())abierta=null};
 const POS=['Situación','Consejo','Paso a seguir'];
+/* La tirada siempre abre con las tres cartas ocultas, salvo que haya algo a medio escribir */
+let tiradaAbierta=false;
+const cerrarTirada=()=>{if(!(D.borr.tirada||'').trim())tiradaAbierta=false};
 const vTirada=nueva=>{
- const t=D.tirada,n=t?t.v.filter(Boolean).length:0;
+ const t=tiradaAbierta?D.tirada:null,n=t?t.v.filter(Boolean).length:0;
  $('#v-tirada').innerHTML=`<div><h1>Tirada de tres</h1><p class="suave" style="margin-top:8px">${!n?'Piensa en algo que estés viviendo y toca cada carta para voltearla.':n<3?'Voltea las que faltan.':'Lee las tres como si fueran una sola historia.'}</p></div><div class="tres">${POS.map((p,i)=>`<div>${t&&t.v[i]?`<button class="carta ${nueva===i?'sale':''}" data-ver="${t.c[i]}" aria-label="${p}: ${carta(t.c[i]).n}. Ver detalle">${arte(carta(t.c[i]))}</button>`:`<button class="carta" data-voltear="${i}" aria-label="Voltear carta: ${p}">${DORSO}</button>`}<span>${p}</span></div>`).join('')}</div>${n?`<div class="lecturas">${POS.map((p,i)=>{if(!t.v[i])return'<div></div>';const c=carta(t.c[i]);return `<div class="bloque"><h3>${p}: ${c.n}</h3>${parr([c.m,c.e,c.a][i])}</div>`}).join('')}</div>`:''}${n===3?escribir('tirada','¿Qué te dicen estas tres cartas juntas?')+'<div><button data-otra>Hacer otra tirada</button></div>':''}`};
 let editando=null,busca='';
 const normal=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -858,7 +861,7 @@ $('#detalle').addEventListener('close',()=>{document.body.append($('#aviso'));if
 const VISTAS={hoy:vHoy,tirada:vTirada,diario:vDiario,cartas:vCartas,ajustes:vAjustes};
 const actual=()=>VISTAS[location.hash.slice(1)]?location.hash.slice(1):'hoy';
 const pintar=()=>{if(!con&&!PREVIA)return;const a=actual();for(const k in VISTAS)$('#v-'+k).hidden=k!==a;document.querySelectorAll('nav a').forEach(l=>l.hash==='#'+a?l.setAttribute('aria-current','page'):l.removeAttribute('aria-current'));VISTAS[a]()};
-addEventListener('hashchange',()=>{if(actual()==='hoy')cerrarCarta();pintar();scrollTo(0,0)});
+addEventListener('hashchange',()=>{if(actual()==='hoy')cerrarCarta();if(actual()==='tirada')cerrarTirada();pintar();scrollTo(0,0)});
 
 /* ================= ACCIONES ================= */
 const mandarDiario=(e,ed)=>mandar('diario',{id:e.id,t:e.t,f:conHora(e.t),tipo:e.tipo||(e.c.length>1?'Tirada de tres':'Carta'),c:e.c,n:nombres(e),x:e.x,ed:ed?conHora(Date.now()):e.ed||''});
@@ -877,8 +880,12 @@ const HACER={
   if(D.dia?.f!==hoy()){D.dia={f:hoy(),c:id};D.dias++;mandar('dia',{f:D.dia.f,c:id,n:carta(id).n})}
   vHoy(true);scrollTo(0,0)},
  mazo(){abierta=null;vHoy();scrollTo(0,0)},
- voltear(i){D.tirada??={c:azar(3),v:[0,0,0]};D.tirada.v[i]=1;mandarEstado();vTirada(+i)},
- otra(){const v=D.tirada,b=D.borr.tirada;D.tirada=null;delete D.borr.tirada;mandarEstado();vTirada();scrollTo(0,0);avisar('Mazo barajado',()=>{D.tirada=v;if(b)D.borr.tirada=b;mandarEstado();pintar()})},
+ voltear(i){
+  if(!tiradaAbierta||!D.tirada){const x=(D.borr.tirada||'').trim();
+   if(x&&D.tirada){alDiario(D.tirada.c,x,'Tirada de tres');avisar('Guardé en tu diario lo que habías dejado escrito')}
+   delete D.borr.tirada;D.tirada={c:azar(3),v:[0,0,0]};tiradaAbierta=true}
+  D.tirada.v[i]=1;mandarEstado();vTirada(+i)},
+ otra(){const v=D.tirada,b=D.borr.tirada;D.tirada=null;tiradaAbierta=false;delete D.borr.tirada;mandarEstado();vTirada();scrollTo(0,0);avisar('Mazo barajado',()=>{D.tirada=v;tiradaAbierta=true;if(b)D.borr.tirada=b;mandarEstado();pintar()})},
  ver:vDetalle,
  cerrar(){$('#detalle').close()},
  fav(id){const si=!D.fav.includes(id);D.fav=si?[...D.fav,id]:D.fav.filter(x=>x!==id);mandar('fav',{c:id,n:carta(id).n,si,f:hoy()});const b=document.querySelectorAll(`[data-fav="${id}"]`);b.forEach(x=>{x.setAttribute('aria-pressed',si);x.textContent=si?'En favoritas':'Añadir a favoritas'});if(actual()==='cartas')vCartas()},
@@ -897,7 +904,8 @@ const HACER={
  salir(){if(pend.length||tBorr)return avisar('Espera a que se guarden tus cambios');anotar(LLAVE,{url:con.url});D=VACIO();pedirClave()}
 };
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;for(const k in b.dataset)if(HACER[k])return HACER[k](b.dataset[k])});
-$('#menu').addEventListener('click',e=>{if(e.target.closest('a')?.hash==='#hoy'&&actual()==='hoy'){cerrarCarta();vHoy();scrollTo(0,0)}});
+$('#menu').addEventListener('click',e=>{if(e.target.closest('a')?.hash==='#hoy'&&actual()==='hoy'){cerrarCarta();vHoy();scrollTo(0,0)}
+ if(e.target.closest('a')?.hash==='#tirada'&&actual()==='tirada'){cerrarTirada();vTirada();scrollTo(0,0)}});
 document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='busca'){busca=t.value;return filtrar()}if(t.id==='buscaC'){buscaC=t.value;return filtrarC()}
  const k=t.dataset.borr||(t.id==='edita'&&'edita');if(k){D.borr[k]=t.value;if(k==='azar')D.borr.azarCarta=abierta;clearTimeout(tBorr);tBorr=setTimeout(mandarEstado,1500)}});
 
@@ -930,6 +938,7 @@ let diaVisto=hoy(),oculta=0;
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){oculta=Date.now();if(tBorr)mandarEstado();return}
  if(Date.now()-oculta>300000&&actual()==='hoy'&&abierta){cerrarCarta();if(!abierta)vHoy()}
+ if(Date.now()-oculta>300000&&actual()==='tirada'&&tiradaAbierta){cerrarTirada();if(!tiradaAbierta)vTirada()}
  if(hoy()!==diaVisto){diaVisto=hoy();pintar()}
  if(Date.now()-cargado>300000)recargar()});
 if('serviceWorker' in navigator&&!PREVIA)navigator.serviceWorker.register('sw.js').catch(()=>{});
