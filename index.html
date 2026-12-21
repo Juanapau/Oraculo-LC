@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Oráculo de luz y calma</title>
+<meta name="claude:search" content="App en español con un oráculo de 12 cartas originales que mezcla ángeles, meditación y estoicismo. Se saca una carta del día, se hace una tirada de tres, se sigue una respiración o meditación guiada con temporizador y se escribe un diario. Se instala en el celular y guarda en Google Sheets. Fondo azul noche, cartas lila y detalles dorados. También: cartas de ángeles, cartas de reflexión, tarot de meditación.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17143a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Oráculo">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="fuentes.css">
+<style>
+/* Paleta: noche, lila y oro. Cambia estos valores para cambiar toda la app. */
+:root{color-scheme:dark;--noche:#17143a;--noche2:#241f55;--lila:#d9cdf5;--lila2:#a996dc;--oro:#f0c96a;--tinta:#f6f2ff;--suave:#c5bce6;--oscuro:#221a4d;--linea:#4a4288}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--noche);color:var(--tinta);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:34px}h2{font-size:27px}h3{font-size:21px}p{margin:0}
+button,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:46px;border-radius:23px;padding:8px 20px;font-weight:700;background:var(--noche2)}
+button.oro{background:var(--oro);color:var(--oscuro)}button:disabled{opacity:.6}
+:focus-visible{outline:3px solid var(--oro);outline-offset:3px}
+textarea,input{width:100%;border:1px solid var(--lila2);border-radius:14px;background:var(--noche2);padding:12px 14px;font-size:16px}
+textarea{min-height:120px;resize:vertical}
+main{max-width:1040px;margin:auto;padding:22px max(18px,env(safe-area-inset-right)) 22px max(18px,env(safe-area-inset-left))}
+[hidden]{display:none!important}section{display:grid;gap:22px}
+.angosto{max-width:680px;width:100%;margin-inline:auto}
+.fila{display:flex;flex-wrap:wrap;gap:10px}.suave{color:var(--suave)}.centro{text-align:center;justify-content:center;justify-items:center}
+.nota{font-size:14px;color:var(--suave)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#estado{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 16px;font-size:14px;font-weight:600;color:var(--suave);min-height:40px;text-align:center}
+#estado.mal{background:var(--oro);color:var(--oscuro)}
+#estado button{min-height:40px;padding:4px 16px;background:var(--oscuro);color:var(--tinta)}
+</style>
+<div id="estado" role="status"></div>
+
+<style>
+.carta{aspect-ratio:5/7;border-radius:16px;overflow:hidden;position:relative;background:var(--lila);color:var(--oscuro);display:block;width:100%;padding:0;min-height:0;box-shadow:0 10px 0 -4px #0d0b27}
+.carta svg{width:100%;height:100%;display:block}
+.carta b{position:absolute;inset:auto 0 5%;text-align:center;font:400 1em/1.1 Marcellus,Georgia,serif;padding:0 6px}
+.grande{width:min(68vw,270px);font-size:27px;margin:auto}
+.sale{animation:gira .8s ease-out}
+@keyframes gira{from{transform:perspective(900px) rotateY(180deg) scale(.9)}to{transform:perspective(900px) rotateY(0) scale(1)}}
+.mazo{position:relative;width:min(56vw,230px);margin:18px auto 14px}
+.mazo .carta:not(:last-child){position:absolute;inset:0}
+.mazo .carta:nth-child(1){transform:rotate(-9deg)}.mazo .carta:nth-child(2){transform:rotate(8deg)}
+.bloque{display:grid;gap:10px;align-content:start}.bloque h3{color:var(--oro)}
+.pregunta{background:var(--lila);color:var(--oscuro);border-radius:16px;padding:18px;display:grid;gap:12px}
+.pregunta p{font:400 21px/1.3 Marcellus,Georgia,serif}
+.pregunta textarea{background:#fff;color:var(--oscuro)}
+.pregunta button{background:var(--oscuro);color:var(--tinta);justify-self:start}
+.dos,.lado{display:grid;gap:24px;align-content:start}
+@media(min-width:860px){.dos{grid-template-columns:330px minmax(0,1fr);gap:52px}.dos>.lado:first-child{position:sticky;top:96px;align-self:start}.dos .grande{width:300px}}
+</style>
+<main>
+<section id="v-entrar" class="angosto" hidden>
+<div class="centro"><h1>Oráculo de luz y calma</h1><p class="suave" style="margin-top:8px">Entra con tu clave para abrir tus cartas y tu diario.</p></div>
+<div class="mazo" id="mazoEntrar"></div>
+<form id="fEntrar" class="lado" style="gap:16px">
+<div id="campoUrl"><label for="url"><strong>Enlace de Google Sheets</strong></label><input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"><p class="nota">Es la URL de la aplicación web de Apps Script. Termina en /exec.</p></div>
+<div><label for="clave"><strong>Tu clave</strong></label><input id="clave" type="password" autocomplete="current-password"></div>
+<button class="oro" id="bEntrar">Entrar</button>
+<p id="errEntrar" role="alert" style="color:var(--oro)"></p>
+</form>
+</section>
+<section id="v-hoy" hidden></section>
+
+<style>
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tres>div{display:grid;gap:10px;text-align:center;font-weight:700;align-content:start;justify-items:center}
+.tres .carta{font-size:clamp(14px,4vw,22px);border-radius:12px;max-width:230px}
+.tres .carta b{font-size:min(1em,3.2vw);bottom:4%;line-height:1}
+.lecturas{display:grid;gap:24px}
+@media(min-width:860px){.tres,.lecturas{gap:32px}.lecturas{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<section id="v-tirada" hidden></section>
+
+<style>
+.entrada{border-top:1px solid var(--linea);padding-top:16px;display:grid;gap:8px}
+.entrada p{white-space:pre-wrap;overflow-wrap:anywhere}
+.entrada button{min-height:44px;padding:6px 16px}
+.cifras{display:flex;gap:28px;flex-wrap:wrap}.cifras b{display:block;font:400 34px/1.1 Marcellus,Georgia,serif;color:var(--oro)}
+</style>
+<section id="v-diario" class="angosto" hidden></section>
+
+<style>
+.todas{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:20px 16px}
+@media(min-width:860px){.todas{grid-template-columns:repeat(4,1fr);gap:28px}}
+.todas .carta{font-size:19px}
+button[aria-pressed=true]{background:var(--lila);color:var(--oscuro)}
+</style>
+<section id="v-cartas" hidden></section>
+<section id="v-ajustes" class="angosto" hidden></section>
+</main>
+
+<style>
+nav{position:fixed;inset:auto 0 0;z-index:2;background:var(--oscuro);border-top:1px solid var(--linea);display:flex;justify-content:center;padding:8px 4px max(12px,env(safe-area-inset-bottom))}
+nav a{flex:1;max-width:150px;min-height:52px;display:grid;justify-items:center;align-content:center;gap:3px;color:var(--suave);text-decoration:none;font-size:14px;font-weight:700;border-radius:12px}
+nav a[aria-current]{color:var(--oro)}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#aviso{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--tinta);color:var(--oscuro);border-radius:24px;padding:8px 10px 8px 20px;display:flex;align-items:center;gap:12px;width:max-content;max-width:92vw;font-weight:600;z-index:3}
+#aviso button{background:var(--oscuro);color:var(--tinta);min-height:40px;padding:4px 14px}
+@media(min-width:860px){nav{position:sticky;inset:0 0 auto;border:0;border-bottom:1px solid var(--linea);padding:6px}nav a{display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px}body{display:flex;flex-direction:column;padding-bottom:40px}nav{order:-1}main{width:100%}#aviso{bottom:32px}}
+</style>
+<nav id="menu" aria-label="Secciones" hidden>
+<a href="#hoy"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg>Hoy</a>
+<a href="#tirada"><svg viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="13" rx="1.5"/><path d="M5 7 3 8l2 11 2 .5M19 7l2 1-2 11-2 .5"/></svg>Tirada</a>
+<a href="#diario"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM10 8h4M10 12h4"/></svg>Diario</a>
+<a href="#cartas"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>Cartas</a>
+<a href="#ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Ajustes</a>
+</nav>
+<div id="aviso" role="status" hidden></div>
+
+<style>
+dialog{border:0;padding:0;background:var(--noche);color:var(--tinta);width:100%;max-width:620px;height:100%;max-height:100%;margin:auto}
+dialog::backdrop{background:#0b0922}
+dialog>div{padding:max(20px,env(safe-area-inset-top)) 18px 40px;display:grid;gap:20px}
+.cerrar{justify-self:end}
+#practica>div{min-height:100%;grid-template-rows:auto 1fr auto auto auto;justify-items:center;text-align:center}
+.aire{align-self:center;width:min(74vw,320px,42vh);aspect-ratio:1;display:grid;place-items:center;position:relative}
+.aire i{position:absolute;inset:0;border-radius:50%;background:var(--lila2);transform:scale(.5);transition:transform 1s linear}
+.aire::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--oro)}
+.aire span{position:relative;color:var(--oscuro);font:400 22px/1.1 Marcellus,Georgia,serif;max-width:110px}
+#guia{min-height:4.8em;max-width:34ch;font-size:19px}
+#reloj{font-variant-numeric:tabular-nums;font-size:22px;font-weight:700}
+</style>
+<dialog id="detalle" aria-label="Detalle de la carta"><div></div></dialog>
+<dialog id="practica" aria-labelledby="pTitulo"><div>
+<div class="fila" style="width:100%;flex-wrap:nowrap;text-align:left;justify-content:space-between;align-items:center"><h2 id="pTitulo"></h2><button id="pCerrar">Cerrar</button></div>
+<div class="aire"><i id="globo"></i><span id="fase"></span></div>
+<p id="guia" aria-live="polite"></p>
+<div id="reloj"></div>
+<div class="fila centro"><span id="mins" class="fila"></span><button id="pInicio" class="oro">Empezar</button></div>
+<p class="nota">Respira sin forzar. Si te mareas o te incomoda, vuelve a tu respiración normal.</p>
+</div></dialog>
+
+<script>
+{
+/* Enlace de Google Sheets (/exec). La app lo usa siempre y solo pide la clave.
+   Si algún día haces una implementación con otro enlace, cámbialo aquí.
+   Nunca escribas tu clave en este archivo: en GitHub cualquiera puede verlo. */
+const URL_SHEETS='https://script.google.com/macros/s/AKfycbwdStx9mZhAFRGivgeEKayltsAcigcjHTPuXr_TbgF5T3nSryBaHiC0T3grB23UVA-WBg/exec';
+
+/* ================= CARTAS =================
+   m = mensaje de luz, e = idea estoica, q = pregunta, a = gesto para hoy.
+   Para separar párrafos se usa \n
+   practica.ritmo = segundos de [inhalar, pausa, exhalar, pausa]
+   practica.pasos = frases de una meditación guiada (se reparten en el tiempo elegido) */
+const CARTAS=[
+{id:'calma',n:'Calma',f:'#cfc3f2',
+ m:'Hoy no tienes que correr. Imagina que un ángel se sienta a tu lado, en silencio, y te dice: "Descansa un momento, yo te acompaño".\nTal vez a tu alrededor hay ruido, prisa o personas alteradas. Eso está afuera. Tú puedes mirarlo sin dejar que entre en tu corazón, como quien ve llover desde la ventana de su casa.\nRespira despacio. No todo se tiene que resolver hoy. Cuando te calmas, piensas mejor, hablas mejor y encuentras salidas que antes no veías.',
+ e:'Los estoicos enseñaban que una cosa es lo que pasa y otra es lo que pensamos de lo que pasa. Por ejemplo, alguien no contesta tu mensaje: eso es lo que pasó. "Está molesto conmigo" es lo que tú imaginas.\nNo siempre puedes cambiar lo que pasa, pero sí puedes revisar lo que te estás diciendo. Muchas veces ahí empieza la paz.',
+ q:'¿Qué me preocupa hoy: algo que de verdad pasó o algo que me estoy imaginando?',
+ a:'Durante diez minutos haz una sola cosa a la vez. Si tomas café, solo toma café. Si hablas con alguien, solo escúchalo. Deja el teléfono lejos mientras tanto.',
+ practica:{n:'Respirar para calmarte',ritmo:[4,0,6,0]}},
+{id:'valor',n:'Valor',f:'#f3cdbf',
+ m:'Sentir miedo no quiere decir que eres débil. Quiere decir que algo te importa. Hoy se enciende una pequeña luz delante de ti, y esa luz alcanza para dar un paso.\nNo necesitas ver el camino completo ni tener todas las respuestas. Nadie las tiene. Solo necesitas saber qué es lo próximo que te toca hacer.\nPiensa en las veces que creíste que no podías y pudiste. Esa misma fuerza sigue contigo. Da el paso aunque te tiemble la voz.',
+ e:'Para los estoicos, ser valiente no es no tener miedo. Es hacer lo correcto aunque el miedo esté ahí.\nEl miedo suele hacer los problemas más grandes de lo que son. Cuando los miras de frente y los divides en partes pequeñas, casi siempre descubres que puedes con la primera parte. Y después, con la siguiente.',
+ q:'¿Qué haría hoy si no esperara a sentirme completamente lista?',
+ a:'Piensa en algo que llevas tiempo dejando para después. Elige la parte más pequeña, una que te tome cinco minutos, y hazla hoy. Puede ser una llamada, un mensaje o escribir la primera línea.',
+ practica:{n:'Respirar para tomar fuerza',ritmo:[4,2,4,2]}},
+{id:'soltar',n:'Soltar',f:'#c9d8f3',
+ m:'Mira cómo cae una pluma: no pelea con el viento, se deja llevar y llega al suelo sin hacerse daño. Tú también puedes aflojar un poco.\nQuizás llevas mucho tiempo cargando algo: un problema que no es tuyo, una culpa vieja o el deseo de que una persona cambie. Cargar tanto cansa, aunque nadie lo vea.\nSoltar no es olvidar ni dejar de querer. Es decir: "Hice lo que pude, y lo demás ya no está en mis manos". Hoy tienes permiso para descansar de ese peso.',
+ e:'Una de las ideas más conocidas de los estoicos es esta: hay cosas que dependen de ti y cosas que no. De ti dependen tus actos, tus palabras y tus decisiones. No dependen de ti la opinión de los demás, el pasado ni el clima.\nPon tus fuerzas en lo primero. Lo segundo, déjalo ir sin enojo.',
+ q:'¿Qué estoy cargando que en realidad no depende de mí?',
+ a:'Escribe en un papel eso que no puedes controlar. Léelo una vez, dobla el papel y guárdalo en una gaveta. Cada vez que el tema vuelva a tu mente, recuerda que ya lo dejaste ahí.',
+ practica:{n:'Respirar para soltar',ritmo:[4,0,8,0]}},
+{id:'presencia',n:'Presencia',f:'#bfe0e6',
+ m:'A veces el cuerpo está aquí, pero la mente anda lejos: recordando lo que pasó ayer o preocupada por lo que pasará mañana. Hoy la invitación es sencilla: vuelve.\nVuelve a este lugar, a esta silla, a esta respiración. Mira los colores que tienes cerca. Siente el aire en la piel. Escucha.\nLa vida no está esperando más adelante, cuando todo esté resuelto. Está pasando ahora mismo, en cosas pequeñas que se van sin avisar. Regálate el momento de verlas.',
+ e:'Marco Aurelio, un emperador que también era filósofo, se recordaba a sí mismo que solo vivimos el presente. El pasado ya se fue y el futuro todavía no llega.\nCuando sientas que son demasiadas cosas, no pienses en toda la semana. Pregúntate solamente: "¿Qué me toca hacer ahora?". Con eso basta.',
+ q:'¿Qué hay de bueno en este momento que no había notado?',
+ a:'Detente un minuto y nombra en voz baja tres cosas que ves, dos que escuchas y una que sientes en el cuerpo. Hazlo otra vez antes de dormir.',
+ practica:{n:'Mirar un solo punto (dhāraṇā)',pasos:['Siéntate con la espalda cómoda y suelta los hombros.','Elige un punto para mirar: una vela, un objeto o tu respiración.','Deja ahí tu atención, con suavidad y sin forzar.','Si tu mente se va, no pasa nada. Vuelve al punto.','Vuelve otra vez. Cada vez que regresas, estás practicando.','Ahora siente todo tu cuerpo y termina despacio.']}},
+{id:'gratitud',n:'Gratitud',f:'#f4d3e2',
+ m:'La flor de loto crece en agua con lodo y aun así abre limpia y hermosa. En tu vida también hay algo bonito creciendo, aunque estos días no sean perfectos.\nPuede ser una persona que te quiere, un plato de comida, tu cama al final del día o el saludo alegre de un animalito. Son cosas que damos por seguras hasta que nos faltan.\nDar gracias no es decir que todo está bien. Es recordar que, en medio de lo difícil, no todo está mal. Mirar lo bueno también te da fuerzas.',
+ e:'Los estoicos hacían un ejercicio sencillo: imaginar por un momento que ya no tenían algo que querían. No era para ponerse tristes, sino para volver a valorarlo.\nPruébalo con algo de todos los días, como el agua, la vista o una amistad. Cuando abras los ojos y veas que sigue ahí, lo vas a mirar de otra manera.',
+ q:'¿Qué cosa sencilla de hoy me haría mucha falta si no la tuviera?',
+ a:'Dale las gracias a una persona y dile exactamente por qué. No digas solo "gracias por todo". Dile: "Gracias por escucharme el otro día, me ayudó mucho".',
+ practica:{n:'Tres gracias',pasos:['Pon una mano en el pecho y respira con calma.','Piensa en una persona que te haya hecho un bien.','Ahora dale las gracias a tu cuerpo por algo que hizo hoy.','Agradece algo pequeño: una taza, un saludo, una sombra.','Quédate un momento con esa sensación, sin palabras.','Sonríe un poco y abre los ojos.']}},
+{id:'templanza',n:'Templanza',f:'#dfe3b9',
+ m:'Tu ángel sostiene hoy una balanza. En un lado está todo lo que das; en el otro, lo que recibes y lo que descansas. ¿Cómo está la tuya?\nA veces nos vamos a un extremo sin darnos cuenta: mucho trabajo y poco sueño, mucho pensar y poco hacer, muchos "sí" para los demás y ninguno para una misma.\nNo hace falta cambiarlo todo de golpe. Con mover un poquito la balanza ya se siente la diferencia. Lo justo para ti también es una forma de quererte.',
+ e:'La templanza era una de las cuatro virtudes más importantes para los estoicos. Es saber decir "hasta aquí" cuando algo ya fue suficiente.\nNo se trata de castigarte ni de vivir sin gustos. Se trata de que seas tú quien decide, y no el impulso, la costumbre o la presión de otros. Quien sabe parar es más libre.',
+ q:'¿En qué me estoy pasando y qué estoy dejando de lado?',
+ a:'Elige una sola cosa que hoy vas a hacer en menor cantidad, como revisar el teléfono, quejarte o aceptar encargos. Usa ese tiempo en algo que te haga bien.',
+ practica:{n:'Respirar parejo',ritmo:[5,0,5,0]}},
+{id:'claridad',n:'Claridad',f:'#f3e2ae',
+ m:'Cuando la noche está oscura, una sola estrella ayuda a saber hacia dónde caminar. Hoy no necesitas entenderlo todo. Necesitas una luz pequeña y segura.\nSi tienes la mente llena, es normal que no veas la respuesta. El agua revuelta no deja ver el fondo, pero si la dejas quieta se va aclarando sola.\nDate un rato de silencio antes de decidir. Quizás ya sabes lo que quieres y solo te hace falta escucharte sin tantas voces alrededor.',
+ e:'Los estoicos aconsejaban no creer enseguida todo lo que pensamos. Cuando llegue una idea fuerte, detente y pregúntale: "¿Eres un hecho o eres solo una impresión?".\n"Tengo una reunión mañana" es un hecho. "Me va a ir mal" es una impresión. Separar las dos cosas te ayuda a decidir con la cabeza tranquila.',
+ q:'Si le quito todo el ruido a este asunto, ¿qué es lo que de verdad quiero saber?',
+ a:'Escribe lo que te preocupa en una sola frase corta, como si se lo explicaras a una niña. Después anota una cosa que puedas hacer al respecto.',
+ practica:{n:'Cielo despejado',pasos:['Cierra los ojos y siente el peso de tu cuerpo.','Imagina que tu mente es un cielo grande.','Cada pensamiento es una nube. Déjala pasar.','No tienes que empujarla ni seguirla.','Fíjate en el espacio que queda entre una nube y otra.','Pregúntate qué es lo más importante y escucha un momento.']}},
+{id:'perdon',n:'Perdón',f:'#d3ecd9',
+ m:'Hoy ves una puerta entreabierta. Nadie te empuja ni te apura. Del otro lado hay más espacio y menos peso, y tú decides cuándo cruzar.\nPerdonar no es decir que lo que pasó estuvo bien. Tampoco te obliga a volver con quien te hizo daño ni a olvidar. Es dejar de llevar ese dolor contigo a todas partes.\nY si la persona a quien te cuesta perdonar eres tú, recuerda esto: hiciste lo que pudiste con lo que sabías en ese momento. Hoy sabes más. Eso también es crecer.',
+ e:'Marco Aurelio escribió para sí mismo que la mejor manera de responder a quien te hace daño es no volverte como esa persona.\nCuando guardas rencor, el que se cansa eres tú, no el otro. Puedes poner un límite claro, alejarte si hace falta y, aun así, no dejar que el enojo dirija tu vida.',
+ q:'¿Qué enojo o culpa sigo guardando, y cómo me sentiría sin ese peso?',
+ a:'Empieza por algo pequeño. Piensa en un error tuyo de esta semana y di en voz alta: "Me equivoqué, aprendí y sigo adelante". No tienes que empezar por lo más doloroso.',
+ practica:{n:'Abrir la puerta',pasos:['Respira y busca un lugar tranquilo dentro de ti.','Piensa en algo pequeño que te molestó hace poco.','Nota en qué parte del cuerpo lo sientes.','Di por dentro: "Esto pasó, y ya no tengo que cargarlo".','Suelta el aire despacio y afloja esa parte.','Date las gracias por intentarlo, aunque sea un poco.']}},
+{id:'compasion',n:'Compasión',f:'#f1c2cd',
+ m:'Eres de las personas que ayudan, escuchan y están pendientes de los demás. Hoy el mensaje es para ti: ese mismo cariño también te toca.\nFíjate en cómo te hablas cuando algo te sale mal. ¿Le hablarías así a alguien que quieres? Seguro que no. Le dirías: "Tranquila, eso le pasa a cualquiera".\nTrátate hoy con esa misma ternura. Descansar, pedir ayuda y decir "no puedo ahora" no te hace menos buena. Quien se cuida puede cuidar mejor a los demás.',
+ e:'Los estoicos creían que todos somos parte de una gran familia y que nacimos para ayudarnos, como una mano ayuda a la otra.\nTambién recordaban que muchas personas hacen daño porque no saben hacerlo mejor. Entender eso no significa aguantarlo todo. Significa poner límites sin llenarte de odio.',
+ q:'¿Qué le diría a una amiga que se sintiera como me siento yo hoy?',
+ a:'Haz dos gestos amables: uno para otra persona, sin contárselo a nadie, y otro para ti. Puede ser algo tan simple como sentarte a descansar quince minutos sin sentir culpa.',
+ practica:{n:'Buenos deseos',pasos:['Pon una mano en el corazón y respira.','Repite por dentro: "Que yo esté en paz".','Piensa en alguien que quieres: "Que esté en paz".','Piensa en alguien que casi no conoces: "Que esté en paz".','Envía ese deseo a todos los seres vivos.','Vuelve a ti y descansa un momento.']}},
+{id:'paciencia',n:'Paciencia',f:'#ead2b4',
+ m:'En un reloj de arena los granos caen uno por uno. No van más rápido porque los mires, pero tampoco se detienen. Con lo tuyo pasa igual: está avanzando, aunque hoy no se note.\nHay cosas que necesitan su tiempo: sanar, aprender, ganarse la confianza de alguien o ver el fruto de un trabajo. Si jalas una planta para que crezca, la rompes.\nSigue haciendo tu parte cada día, aunque sea poquito. Descansa cuando te canses, pero no pienses que vas tarde. Vas a tu paso, y ese paso también llega.',
+ e:'Epicteto, un maestro estoico, decía que nada grande se crea de repente, ni siquiera un racimo de uvas. Primero tiene que salir la flor, luego el fruto, y después hay que esperar a que madure.\nSer paciente no es quedarse sin hacer nada. Es hacer lo que te toca hoy y dejar que el tiempo haga lo suyo.',
+ q:'¿Qué estoy tratando de apurar que necesita más tiempo?',
+ a:'Hoy, antes de contestar algo que te moleste, respira tres veces. Después responde. Y si estás esperando un resultado, anota un avance pequeño que ya hayas logrado.',
+ practica:{n:'Respirar sin prisa',ritmo:[5,1,7,1]}},
+{id:'destino',n:'Amor al destino',f:'#cdb9ee',
+ m:'Tu camino no ha sido una línea recta. Ha tenido vueltas, paradas y cambios que no pediste. Aun así, todo eso te trajo hasta aquí y te enseñó cosas que hoy usas sin darte cuenta.\nHay momentos que no se entienden cuando ocurren. No tienes que fingir que te gustaron ni buscarles una razón a la fuerza. Algunas cosas simplemente dolieron.\nPero desde el lugar donde estás hoy puedes preguntarte: "¿Y ahora qué hago con esto?". Ahí empieza una parte nueva de tu historia, y esa parte sí la escribes tú.',
+ e:'"Amor fati" significa "amor al destino". Es la idea de no quedarnos peleando con lo que ya pasó, sino usarlo para seguir adelante.\nPiensa en una fogata: casi todo lo que le echas lo convierte en más fuego. De la misma forma, un problema puede enseñarte paciencia, y una pérdida puede mostrarte lo que de verdad te importa.',
+ q:'¿Qué momento difícil de mi vida me dejó algún aprendizaje que hoy me sirve?',
+ a:'Cuando hoy algo no salga como querías, haz una pausa y pregúntate: "¿Qué puedo hacer con esto?". Escribe una respuesta, aunque sea pequeña, y empieza por ahí.',
+ practica:{n:'Decirle sí a la vida',pasos:['Respira y permite que el día sea como fue.','Recuerda un momento agradable. Dile que sí.','Recuerda un momento un poco incómodo. Déjalo estar también.','Los dos son parte del mismo camino.','Siente tus pies. Desde aquí se sigue.','Elige con qué actitud quieres continuar.']}},
+{id:'confianza',n:'Confianza',f:'#c2cbf0',
+ m:'Antes de que amanezca, el sol ya viene subiendo detrás de la montaña. Tú no lo ves, pero está en camino. Así pasa con muchas cosas buenas: se están preparando antes de que las puedas ver.\nSi hoy tienes dudas, no te asustes. Dudar no significa que vas mal. Puedes avanzar con dudas y todo, un paso cada vez.\nConfía en lo que has aprendido, en las personas que te apoyan y en tu capacidad de levantarte. No es la primera vez que enfrentas algo difícil, y mira hasta dónde has llegado.',
+ e:'Marco Aurelio aconsejaba no angustiarse por el futuro. Si llega un problema, lo enfrentarás con las mismas herramientas que usas hoy: tu razón, tu experiencia y tu carácter.\nNo necesitas resolver ahora lo que todavía no ha pasado. Prepárate en lo que puedas y deja que mañana llegue a su hora.',
+ q:'¿Qué cosa difícil ya superé que demuestra de lo que soy capaz?',
+ a:'Escribe tres cosas que sabes hacer bien. Elige una y úsala hoy a propósito para ayudarte a ti o para ayudar a otra persona.',
+ practica:{n:'Firme como una montaña',pasos:['Siéntate y siente tu base, ancha y firme.','Imagina una montaña grande y tranquila.','Pasan nubes, lluvia y viento. La montaña sigue ahí.','Tú eres esa montaña, y respiras.','Deja que lo que pasó hoy pase por encima.','Llévate esa firmeza contigo al levantarte.']}}
+];
+/* Dibujos originales, centrados en 100,100 */
+const O='#d79a1e',T='#3b2f7a',B='#fffaf0';
+const SIMBOLOS={
+calma:`<circle cx="100" cy="92" r="27" fill="${B}"/><circle cx="111" cy="85" r="23" fill="#8f7fd0"/><path d="M62 126q9-7 19 0t19 0 19 0 19 0M74 137q8-6 17 0t17 0 17 0" fill="none" stroke="${T}" stroke-width="4" stroke-linecap="round"/>`,
+valor:`<path d="M101 55c4 20 29 30 29 56a30 30 0 0 1-60 1c0-15 9-20 13-33 6 4 8 9 9 14 8-9 11-23 9-38z" fill="${O}"/><path d="M101 95c3 10 14 15 14 27a15 15 0 0 1-30 0c0-10 12-15 16-27z" fill="${B}"/>`,
+soltar:`<path d="M131 58c-37 3-60 28-58 66 34-3 60-27 58-66z" fill="${B}"/><path d="M131 58c-27 17-46 40-58 66 34-3 60-27 58-66z" fill="${O}"/><path d="M121 70Q86 98 66 143M88 105l-3-17M100 91l-2-16M92 110l18-2" fill="none" stroke="${T}" stroke-width="3" stroke-linecap="round"/>`,
+presencia:`<ellipse cx="100" cy="127" rx="44" ry="13" fill="none" stroke="${T}" stroke-width="3"/><ellipse cx="100" cy="127" rx="27" ry="7" fill="none" stroke="${T}" stroke-width="3"/><path d="M100 56c12 19 21 29 21 42a21 21 0 0 1-42 0c0-13 9-23 21-42z" fill="${T}"/><path d="M88 98a12 12 0 0 0 10 12" fill="none" stroke="${B}" stroke-width="4" stroke-linecap="round"/>`,
+gratitud:`<path d="M100 128C64 128 50 108 49 92c20 0 40 12 51 36zM100 128c36 0 50-20 51-36-20 0-40 12-51 36z" fill="#b5618f"/><path d="M100 128C76 114 69 94 75 74c17 10 26 30 25 54zM100 128c24-14 31-34 25-54-17 10-26 30-25 54z" fill="#dd8db4"/><path d="M100 128c-15-19-15-43 0-64 15 21 15 45 0 64z" fill="${B}"/><path d="M66 138h68" stroke="${T}" stroke-width="4" stroke-linecap="round"/>`,
+templanza:`<path d="M100 62v74M80 138h40M62 78h76" stroke="${T}" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="62" r="7" fill="${O}"/><path d="M62 78 48 108M62 78l14 30M138 78l-14 30M138 78l14 30" stroke="${T}" stroke-width="2"/><path d="M45 108h34a17 14 0 0 1-34 0zM121 108h34a17 14 0 0 1-34 0z" fill="${O}"/>`,
+claridad:`<path d="m100 48 9 41 43 11-43 11-9 41-9-41-43-11 43-11z" fill="${O}"/><path d="m100 48 0 104-9-41-43-11 43-11z" fill="${B}"/><path d="m132 60 3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="${T}"/>`,
+perdon:`<path d="M68 142V92a32 32 0 0 1 64 0v50z" fill="${T}"/><path d="M76 142V93a24 24 0 0 1 48 0v49z" fill="#ffe9a8"/><path d="M76 142V93a24 24 0 0 1 15-22v78z" fill="${O}"/><circle cx="86" cy="112" r="2.6" fill="${T}"/><path d="M58 143h84" stroke="${T}" stroke-width="4" stroke-linecap="round"/>`,
+compasion:`<path d="M100 140C58 114 55 88 64 75c11-15 29-11 36 5 7-16 25-20 36-5 9 13 6 39-36 65z" fill="#c4456b"/><path d="M69 95c-1-9 4-16 11-17" fill="none" stroke="${B}" stroke-width="5" stroke-linecap="round"/>`,
+paciencia:`<path d="M76 66h48c0 20-10 26-18 34 8 8 18 14 18 34H76c0-20 10-26 18-34-8-8-18-14-18-34z" fill="${B}"/><path d="M83 80h34c-3 9-11 14-17 20-6-6-14-11-17-20zM80 134c2-12 12-16 20-16s18 4 20 16z" fill="${O}"/><path d="M100 98v22" stroke="${O}" stroke-width="2"/><path d="M70 63h60M70 137h60" stroke="${T}" stroke-width="7" stroke-linecap="round"/>`,
+destino:`<path d="M100 101c4-7 14-1 12 8-3 12-22 13-29 1-9-16 6-35 25-33 24 2 34 29 22 48-15 22-49 21-64-1" fill="none" stroke="${T}" stroke-width="7" stroke-linecap="round"/><circle cx="66" cy="124" r="7" fill="${O}"/><circle cx="100" cy="101" r="5" fill="${O}"/>`,
+confianza:`<circle cx="106" cy="86" r="27" fill="${O}"/><path d="m46 138 38-54 27 54z" fill="${T}"/><path d="m82 138 34-42 38 42z" fill="#6455ab"/><path d="m84 84 11 23-9-5-8 6-6-7z" fill="${B}"/>`};
+const alas=()=>{let s='';for(let i=0;i<8;i++){const L=88-i*6;s+=`<path d="M0 0C22-13 ${L-18}-12 ${L} 0C${L-20} 9 22 9 0 0Z" transform="translate(116 118) rotate(${-68+i*15})" fill="${i%2?'#fff':'#f1eaff'}" stroke="#8d7cc9" stroke-width=".8"/>`}
+ return `<g>${s}</g><g transform="translate(200) scale(-1 1)">${s}</g>`};
+const rayos=(c,y)=>Array.from({length:24},(_,i)=>`<path d="M100 ${y}l-5-190h10z" transform="rotate(${i*15} 100 ${y})" fill="${c}"/>`).join('');
+const arte=c=>`<svg viewBox="0 0 200 280" aria-hidden="true"><path fill="${c.f}" d="M0 0h200v280H0z"/><g opacity=".5">${rayos('#fff',122)}</g><g transform="translate(0 10)">${alas()}</g><g transform="translate(0 22)"><circle cx="100" cy="100" r="59" fill="${c.f}" stroke="${O}" stroke-width="3"/><circle cx="100" cy="100" r="53" fill="none" stroke="${O}" stroke-width="1"/>${SIMBOLOS[c.id]}</g><path d="M0 226q100-26 200 0v54H0z" fill="#fffaf0"/><path d="M0 226q100-26 200 0" fill="none" stroke="${O}" stroke-width="2"/><rect x="7" y="7" width="186" height="266" rx="10" fill="none" stroke="${O}" stroke-width="2"/></svg><b>${c.n}</b>`;
+const DORSO=`<svg viewBox="0 0 200 280" aria-hidden="true"><path fill="#4b3f94" d="M0 0h200v280H0z"/><g opacity=".16">${rayos('#d9cdf5',140)}</g><g transform="translate(0 30)">${alas()}</g><circle cx="100" cy="138" r="30" fill="#f0c96a"/><circle cx="111" cy="131" r="25" fill="#4b3f94"/><path d="m113 119 3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#fffaf0"/><rect x="8" y="8" width="184" height="264" rx="10" fill="none" stroke="#f0c96a" stroke-width="2"/></svg>`;
+
+/* ================= AYUDAS ================= */
+const $=s=>document.querySelector(s),carta=id=>CARTAS.find(c=>c.id===id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const parr=s=>s.split('\n').map(p=>`<p>${p}</p>`).join('');
+const dos=n=>String(n).padStart(2,'0');
+const dia=t=>{const d=new Date(t);return `${d.getFullYear()}-${dos(d.getMonth()+1)}-${dos(d.getDate())}`};
+const hoy=()=>dia(Date.now());
+const conHora=t=>{const d=new Date(t);return `${dia(t)} ${dos(d.getHours())}:${dos(d.getMinutes())}`};
+const fecha=t=>new Date(t).toLocaleDateString('es-DO',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const nuevoId=p=>p+Date.now()+Math.random().toString(36).slice(2,6);
+const azar=n=>{const a=[...CARTAS];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n).map(c=>c.id)};
+let tAviso;const avisar=(txt,fn)=>{const a=$('#aviso');a.textContent=txt;a.style.paddingRight=fn?'':'20px';if(fn){const b=document.createElement('button');b.textContent='Deshacer';b.onclick=()=>{fn();a.hidden=true};a.append(b)}a.hidden=false;clearTimeout(tAviso);tAviso=setTimeout(()=>a.hidden=true,fn?7000:3200)};
+
+/* ================= GOOGLE SHEETS =================
+   Tus datos viven en la hoja. En el teléfono solo queda el enlace y el permiso de entrada. */
+const PREVIA=!!window.claude||/claude/.test(location.hostname);   // dentro de Claude no hay acceso a Google Sheets
+const LLAVE='oraculo-conexion',LOCAL='oraculo-luz-v1';
+const VACIO=()=>({dia:null,dias:0,tirada:null,diario:[],fav:[],borr:{},min:0});
+let D=VACIO(),con=null,pend=[],enviando=false,falla='',tRe,tBorr,cargado=0;
+const limpiar=d=>{const r=Object.assign(VACIO(),d);
+ r.fav=r.fav.filter(carta);r.diario=r.diario.filter(e=>e&&e.id).map(e=>({...e,c:e.c.filter(carta)})).sort((a,b)=>b.t-a.t);
+ if(!r.dia||!carta(r.dia.c))r.dia=null;
+ if(!r.tirada?.c||r.tirada.c.length!==3||!r.tirada.c.every(carta))r.tirada=null;
+ return r};
+const leer=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const anotar=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+const pedir=async(url,cuerpo)=>{
+ const b=JSON.stringify(cuerpo),corte=new AbortController,t=setTimeout(()=>corte.abort(),30000);let r;
+ try{r=await(await fetch(url,{method:'POST',body:b,headers:{'Content-Type':'text/plain;charset=utf-8'},signal:corte.signal,keepalive:document.hidden&&b.length<15000})).json()}
+ catch{throw Object.assign(new Error(navigator.onLine?'No pude conectar con Google Sheets.':'No hay internet.'),{red:true})}
+ finally{clearTimeout(t)}
+ if(!r.ok)throw Object.assign(new Error(r.error||'Google Sheets no respondió bien.'),{sesion:!!r.sesion});
+ return r};
+const pintarEstado=()=>{const e=$('#estado');e.className=falla?'mal':'';
+ if(PREVIA){e.textContent='Vista previa: aquí se guarda solo en este navegador. La app instalada guarda en Google Sheets.';return}
+ if(!con){e.textContent='';return}
+ e.textContent=falla?`${falla} ${pend.length?(pend.length===1?'Hay 1 cambio':`Hay ${pend.length} cambios`)+' sin guardar. No cierres la app.':''}`:pend.length?'Guardando en Google Sheets…':'Todo guardado en Google Sheets';
+ if(falla){const b=document.createElement('button');b.textContent='Reintentar';b.onclick=()=>pend.length?procesar():recargar();e.append(b)}};
+const procesar=async()=>{
+ if(enviando||!pend.length||!con)return;
+ enviando=true;clearTimeout(tRe);falla='';pintarEstado();
+ try{while(pend.length){const op=pend[0];op.sale=true;const r=await pedir(con.url,{...op.d,accion:op.a,token:con.token});pend.shift();
+   if(op.a==='dia'&&r.dia&&D.dia&&r.dia.c!==D.dia.c&&carta(r.dia.c)){D.dia=r.dia;D.dias--;pintar();avisar('Ya habías sacado esta carta hoy en otro equipo')}}
+ }catch(e){pend[0]&&(pend[0].sale=false);falla=e.message;
+  if(e.sesion){enviando=false;pedirClave(e.message);return}
+  tRe=setTimeout(procesar,15000)}
+ enviando=false;pintarEstado()};
+/* Cada cambio pasa por aquí */
+const mandar=(a,d)=>{
+ if(PREVIA){anotar(LOCAL,D);return}
+ if(a==='estado'){const y=pend.find(o=>o.a==='estado'&&!o.sale);if(y){y.d=d;return procesar()}}
+ pend.push({a,d});pintarEstado();procesar()};
+const mandarEstado=()=>{clearTimeout(tBorr);tBorr=0;mandar('estado',{v:{tirada:D.tirada,borr:D.borr}})};
+const recargar=async()=>{
+ if(PREVIA||!con||pend.length||enviando||tBorr)return;
+ try{const r=await pedir(con.url,{accion:'cargar',token:con.token});falla='';
+  if(!pend.length&&!tBorr&&!/TEXTAREA|INPUT/.test(document.activeElement.tagName)){D=limpiar(r.datos);cargado=Date.now();pintar()}}
+ catch(e){if(e.sesion)return pedirClave(e.message);falla=e.message}
+ pintarEstado()};
+addEventListener('online',()=>{if(con)pend.length?procesar():recargar()});
+addEventListener('offline',()=>{if(con){falla='No hay internet.';pintarEstado()}});
+addEventListener('beforeunload',e=>{if(pend.length)e.preventDefault()});
+
+/* ================= ENTRAR ================= */
+const pedirClave=(msg='')=>{
+ con=null;document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+ for(const k in VISTAS)$('#v-'+k).hidden=true;$('#menu').hidden=true;$('#v-entrar').hidden=false;
+ const u=URL_SHEETS||leer(LLAVE)?.url||'';$('#url').value=u;$('#campoUrl').hidden=!!URL_SHEETS;
+ $('#mazoEntrar').innerHTML=`<div class="carta">${DORSO}</div>`.repeat(3);$('#errEntrar').textContent=msg;pintarEstado()};
+$('#fEntrar').onsubmit=async e=>{
+ e.preventDefault();const url=$('#url').value.trim(),clave=$('#clave').value,b=$('#bEntrar'),er=$('#errEntrar');
+ if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)){er.textContent='El enlace debe empezar con https://script.google.com y terminar en /exec.';return}
+ if(!clave){er.textContent='Escribe tu clave.';return}
+ b.disabled=true;b.textContent='Conectando…';er.textContent='';
+ try{const r=await pedir(url,{accion:'entrar',clave});con={url,token:r.token};anotar(LLAVE,con);$('#clave').value='';
+  if(!pend.length)D=limpiar(r.datos);cargado=Date.now();falla='';entrar();procesar()}
+ catch(x){er.textContent=x.message+(x.red&&navigator.onLine?' Revisa el enlace y que el acceso esté en "Cualquier usuario".':'')}
+ b.disabled=false;b.textContent='Entrar'};
+const entrar=()=>{$('#v-entrar').hidden=true;$('#menu').hidden=false;pintar();pintarEstado()};
+
+/* ================= VISTAS ================= */
+const btnPractica=c=>`<button class="oro" data-practica="${c.id}">${c.practica.n}</button>`;
+const btnFav=c=>{const s=D.fav.includes(c.id);return `<button data-fav="${c.id}" aria-pressed="${s}">${s?'En favoritas':'Añadir a favoritas'}</button>`};
+const textos=c=>`<div class="bloque"><h3>Mensaje de luz</h3>${parr(c.m)}</div><div class="bloque"><h3>Idea estoica</h3>${parr(c.e)}</div>`;
+const paso=c=>`<div class="bloque"><h3>Un gesto para hoy</h3>${parr(c.a)}</div>`;
+const escribir=(k,q)=>`<div class="pregunta"><p>${q}</p><textarea id="txt-${k}" data-borr="${k}" maxlength="15000" aria-label="Tu reflexión" placeholder="Escribe lo que sientas…">${esc(D.borr[k]||'')}</textarea><button data-guardar="${k}">Guardar en mi diario</button></div>`;
+const vHoy=nueva=>{
+ const c=D.dia&&D.dia.f===hoy()&&carta(D.dia.c);
+ $('#v-hoy').innerHTML=c?`<div class="dos"><div class="lado"><div class="centro"><h1>Tu carta de hoy</h1><p class="suave" style="margin-top:6px">${fecha(Date.now())}</p></div><div class="carta grande ${nueva===true?'sale':''}">${arte(c)}</div><div class="fila centro">${btnPractica(c)}${btnFav(c)}</div></div><div class="lado">${textos(c)}${escribir('dia',c.q)}${paso(c)}</div></div>`
+ :`<div class="centro"><h1>Oráculo de luz y calma</h1><p class="suave" style="margin-top:8px">Respira hondo, piensa en cómo te sientes hoy y toca el mazo.</p></div><div class="mazo"><div class="carta">${DORSO}</div><div class="carta">${DORSO}</div><button class="carta" data-sacar aria-label="Sacar mi carta de hoy">${DORSO}</button></div><div class="centro fila"><button class="oro" data-sacar>Sacar mi carta</button></div><p class="nota centro">Las cartas te ayudan a pensar y a escucharte. No predicen el futuro.</p>`};
+const POS=['Situación','Consejo','Paso a seguir'];
+const vTirada=nueva=>{
+ const t=D.tirada,n=t?t.v.filter(Boolean).length:0;
+ $('#v-tirada').innerHTML=`<div><h1>Tirada de tres</h1><p class="suave" style="margin-top:8px">${!n?'Piensa en algo que estés viviendo y toca cada carta para voltearla.':n<3?'Voltea las que faltan.':'Lee las tres como si fueran una sola historia.'}</p></div><div class="tres">${POS.map((p,i)=>`<div>${t&&t.v[i]?`<button class="carta ${nueva===i?'sale':''}" data-ver="${t.c[i]}" aria-label="${p}: ${carta(t.c[i]).n}. Ver detalle">${arte(carta(t.c[i]))}</button>`:`<button class="carta" data-voltear="${i}" aria-label="Voltear carta: ${p}">${DORSO}</button>`}<span>${p}</span></div>`).join('')}</div>${n?`<div class="lecturas">${POS.map((p,i)=>{if(!t.v[i])return'<div></div>';const c=carta(t.c[i]);return `<div class="bloque"><h3>${p}: ${c.n}</h3>${parr([c.m,c.e,c.a][i])}</div>`}).join('')}</div>`:''}${n===3?escribir('tirada','¿Qué te dicen estas tres cartas juntas?')+'<div><button data-otra>Hacer otra tirada</button></div>':''}`};
+let editando=null,busca='';
+const normal=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const filtrar=()=>{let n=0;document.querySelectorAll('.entrada').forEach(a=>{a.hidden=!normal(a.textContent).includes(normal(busca));n+=!a.hidden});const s=$('#sinRes');if(s)s.hidden=n>0};
+const nombres=e=>e.c.map(i=>carta(i).n).join(', ');
+const vDiario=()=>{const l=D.diario;
+ $('#v-diario').innerHTML=`<h1>Mi diario</h1><div class="cifras"><span><b>${l.length}</b>${l.length===1?'reflexión':'reflexiones'}</span><span><b>${D.dias}</b>${D.dias===1?'carta del día':'cartas del día'}</span><span><b>${D.min}</b>min de práctica</span></div>${l.length?`<input id="busca" type="search" aria-label="Buscar en el diario" placeholder="Buscar en el diario" value="${esc(busca)}"><p id="sinRes" hidden>No encontré nada con esas palabras.</p>`+l.map(e=>`<article class="entrada"><h3>${nombres(e)}</h3><span class="nota">${fecha(e.t)}${e.c.length>1?', tirada de tres':''}</span>${editando===e.id?`<textarea id="edita" maxlength="15000" aria-label="Editar reflexión">${esc(D.borr.edita??e.x)}</textarea><div class="fila"><button class="oro" data-listo="${esc(e.id)}">Guardar</button><button data-cancelar>Cancelar</button></div>`:`<p>${esc(e.x)}</p><div class="fila"><button data-editar="${esc(e.id)}">Editar</button><button data-borrar="${esc(e.id)}">Borrar</button></div>`}</article>`).join('')+'<div><button data-copiar>Copiar todo el diario</button></div>':`<div class="bloque"><h3>Aún no hay reflexiones</h3><p>Saca tu carta de hoy, responde su pregunta y aparecerá aquí.</p></div><div><button class="oro" data-ir="hoy">Ir a mi carta</button></div>`}`;filtrar()};
+let soloFav=false;
+const vCartas=()=>{const l=soloFav?CARTAS.filter(c=>D.fav.includes(c.id)):CARTAS;
+ $('#v-cartas').innerHTML=`<h1>Las ${CARTAS.length} cartas</h1><div class="fila"><button data-filtro="0" aria-pressed="${!soloFav}">Todas</button><button data-filtro="1" aria-pressed="${soloFav}">Favoritas (${D.fav.length})</button></div>${l.length?`<div class="todas">${l.map(c=>`<button class="carta" data-ver="${c.id}">${arte(c)}</button>`).join('')}</div>`:'<p>Todavía no tienes favoritas. Abre una carta y añádela.</p>'}`};
+let instalar=null;
+const instalada=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const vAjustes=()=>{
+ $('#v-ajustes').innerHTML=`<h1>Ajustes</h1><div class="bloque"><h3>Instalar en el celular</h3>${instalada()?'<p>La app ya está instalada en este equipo.</p>':instalar?'<p>Tendrás el icono en tu pantalla de inicio y se abrirá como cualquier app.</p><div><button class="oro" data-instalar>Instalar la app</button></div>':'<p><strong>Android (Chrome):</strong> abre el menú de los tres puntos y toca «Instalar app» o «Añadir a pantalla de inicio».</p><p><strong>iPhone (Safari):</strong> toca el botón Compartir y luego «Añadir a pantalla de inicio».</p>'}</div>${PREVIA?'':`<div class="bloque"><h3>Tus datos</h3><p>Tu diario, cartas, favoritas, prácticas y borradores se guardan en tu hoja de Google Sheets. Para verlos en otro equipo, entra allí con el mismo enlace y la misma clave.</p><div class="fila"><button data-actualizar>Actualizar datos</button><button data-salir>Cerrar sesión</button></div></div>`}`};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalar=e;if(actual()==='ajustes')vAjustes()});
+addEventListener('appinstalled',()=>{instalar=null;avisar('App instalada')});
+const vDetalle=id=>{const c=carta(id),d=$('#detalle');d.firstElementChild.innerHTML=`<button class="cerrar" data-cerrar>Cerrar</button><div class="carta grande">${arte(c)}</div><div class="fila centro">${btnPractica(c)}${btnFav(c)}</div>${textos(c)}<div class="bloque"><h3>Pregunta</h3><p>${c.q}</p></div>${paso(c)}`;if(!d.open){d.showModal();d.scrollTop=0}};
+const VISTAS={hoy:vHoy,tirada:vTirada,diario:vDiario,cartas:vCartas,ajustes:vAjustes};
+const actual=()=>VISTAS[location.hash.slice(1)]?location.hash.slice(1):'hoy';
+const pintar=()=>{if(!con&&!PREVIA)return;const a=actual();for(const k in VISTAS)$('#v-'+k).hidden=k!==a;document.querySelectorAll('nav a').forEach(l=>l.hash==='#'+a?l.setAttribute('aria-current','page'):l.removeAttribute('aria-current'));VISTAS[a]()};
+addEventListener('hashchange',()=>{pintar();scrollTo(0,0)});
+
+/* ================= ACCIONES ================= */
+const mandarDiario=(e,ed)=>mandar('diario',{id:e.id,t:e.t,f:conHora(e.t),tipo:e.c.length>1?'Tirada de tres':'Carta del día',c:e.c,n:nombres(e),x:e.x,ed:ed?conHora(Date.now()):e.ed||''});
+const alDiario=(c,x)=>{const t=Date.now(),e={id:nuevoId('r'),t,c:[...c],x};D.diario.unshift(e);mandarDiario(e)};
+const HACER={
+ sacar(){
+  const viejo=(D.borr.dia||'').trim();if(viejo&&D.dia){alDiario([D.dia.c],viejo);avisar('Guardé en tu diario lo que habías dejado escrito')}
+  delete D.borr.dia;const c=azar(1)[0];D.dia={f:hoy(),c};D.dias++;mandar('dia',{f:D.dia.f,c,n:carta(c).n});if(viejo)mandarEstado();vHoy(true);scrollTo(0,0)},
+ voltear(i){D.tirada??={c:azar(3),v:[0,0,0]};D.tirada.v[i]=1;mandarEstado();vTirada(+i)},
+ otra(){const v=D.tirada,b=D.borr.tirada;D.tirada=null;delete D.borr.tirada;mandarEstado();vTirada();scrollTo(0,0);avisar('Mazo barajado',()=>{D.tirada=v;if(b)D.borr.tirada=b;mandarEstado();pintar()})},
+ ver:vDetalle,
+ cerrar(){$('#detalle').close()},
+ fav(id){const si=!D.fav.includes(id);D.fav=si?[...D.fav,id]:D.fav.filter(x=>x!==id);mandar('fav',{c:id,n:carta(id).n,si,f:hoy()});const b=document.querySelectorAll(`[data-fav="${id}"]`);b.forEach(x=>{x.setAttribute('aria-pressed',si);x.textContent=si?'En favoritas':'Añadir a favoritas'});if(actual()==='cartas')vCartas()},
+ guardar(k){const x=$('#txt-'+k).value.trim();if(!x)return avisar('Escribe algo antes de guardar');
+  alDiario(k==='dia'?[D.dia.c]:D.tirada.c,x);delete D.borr[k];mandarEstado();$('#txt-'+k).value='';avisar('Añadido a tu diario')},
+ editar(id){editando=id;delete D.borr.edita;vDiario();$('#edita').focus()},
+ cancelar(){editando=null;if('edita' in D.borr){delete D.borr.edita;mandarEstado()}vDiario()},
+ listo(id){const x=$('#edita').value.trim();if(!x)return avisar('La reflexión está vacía');const e=D.diario.find(e=>e.id===id);e.x=x;mandarDiario(e,true);HACER.cancelar()},
+ borrar(id){const i=D.diario.findIndex(e=>e.id===id),[e]=D.diario.splice(i,1);mandar('borrar',{id});vDiario();avisar('Reflexión borrada',()=>{D.diario.push(e);D.diario.sort((a,b)=>b.t-a.t);mandarDiario(e);if(actual()==='diario')vDiario()})},
+ async copiar(){try{await navigator.clipboard.writeText(D.diario.map(e=>`${fecha(e.t)}\n${nombres(e)}\n${e.x}`).join('\n\n'));avisar('Diario copiado')}catch{avisar('No se pudo copiar')}},
+ filtro(v){soloFav=v==='1';vCartas()},
+ ir(v){location.hash=v},
+ practica(id){abrirPractica(carta(id))},
+ async instalar(){const i=instalar;if(!i)return;instalar=null;i.prompt();await i.userChoice;vAjustes()},
+ async actualizar(){if(pend.length)return procesar();await recargar();if(!falla)avisar('Datos actualizados')},
+ salir(){if(pend.length||tBorr)return avisar('Espera a que se guarden tus cambios');anotar(LLAVE,{url:con.url});D=VACIO();pedirClave()}
+};
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;for(const k in b.dataset)if(HACER[k])return HACER[k](b.dataset[k])});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='busca'){busca=t.value;return filtrar()}
+ const k=t.dataset.borr||(t.id==='edita'&&'edita');if(k){D.borr[k]=t.value;clearTimeout(tBorr);tBorr=setTimeout(mandarEstado,1500)}});
+
+/* ================= PRÁCTICA GUIADA ================= */
+let P=null,min=2,ini=0,tic=null,ultima='',luz=null;
+const mmss=s=>Math.floor(s/60)+':'+dos(s%60);
+const globo=(e,s)=>{$('#globo').style.transitionDuration=s+'s';$('#globo').style.transform=`scale(${e})`};
+const botones=()=>$('#mins').innerHTML=[1,2,3].map(m=>`<button data-min="${m}" aria-pressed="${m===min}" ${tic?'hidden':''}>${m} min</button>`).join('');
+const parar=()=>{clearInterval(tic);tic=null;ultima='';luz?.release().catch(()=>{});luz=null;globo(.5,1);$('#pInicio').textContent='Empezar';$('#reloj').textContent=mmss(min*60);botones()};
+const describe=()=>{const r=P.practica.ritmo;$('#fase').textContent='Cuando quieras';$('#guia').textContent=r?`Toma aire en ${r[0]} segundos${r[1]?`, espera ${r[1]}`:''} y suéltalo en ${r[2]}${r[3]?`. Luego espera ${r[3]}`:''}. Sigue el círculo.`:'Una meditación corta, con una indicación a la vez.'};
+const abrirPractica=c=>{P=c;$('#pTitulo').textContent=c.practica.n;parar();describe();$('#practica').showModal()};
+const paso1=()=>{
+ const s=(performance.now()-ini)/1000,tot=min*60;
+ if(s>=tot){parar();$('#fase').textContent='Listo';$('#guia').textContent='Muy bien. Quédate un momento con lo que sientes.';$('#pInicio').textContent='Repetir';
+  D.min+=min;mandar('practica',{id:nuevoId('p'),f:conHora(Date.now()),n:P.n,pr:P.practica.n,min});return}
+ $('#reloj').textContent=mmss(Math.ceil(tot-s));
+ const r=P.practica.ritmo||[4,0,6,0],ciclo=r.reduce((a,b)=>a+b);let x=s%ciclo,i=0;while(x>=r[i]){x-=r[i];i++}
+ const k=Math.floor(s/ciclo)+'-'+i;
+ if(k!==ultima){ultima=k;$('#fase').textContent=['Toma aire','Espera','Suelta el aire','Descansa'][i];globo(i<2?1:.5,i%2?.2:r[i]-x)}
+ if(P.practica.pasos){const p=P.practica.pasos,t=p[Math.min(p.length-1,Math.floor(s/tot*p.length))];if($('#guia').textContent!==t)$('#guia').textContent=t}
+};
+$('#pInicio').onclick=()=>{if(tic){parar();describe();return}ini=performance.now();tic=setInterval(paso1,100);$('#pInicio').textContent='Detener';botones();paso1();
+ navigator.wakeLock?.request('screen').then(l=>{tic?luz=l:l.release()}).catch(()=>{})};
+$('#mins').onclick=e=>{const b=e.target.closest('button');if(b){min=+b.dataset.min;parar();describe()}};
+$('#pCerrar').onclick=()=>$('#practica').close();
+$('#practica').addEventListener('close',()=>{parar();if(actual()==='diario')pintar()});
+
+/* ================= INICIO ================= */
+let diaVisto=hoy();
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){if(tBorr)mandarEstado();return}
+ if(hoy()!==diaVisto){diaVisto=hoy();pintar()}
+ if(Date.now()-cargado>300000)recargar()});
+if('serviceWorker' in navigator&&!PREVIA)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(PREVIA){D=limpiar(leer(LOCAL)||{});entrar()}
+else{const g=leer(LLAVE);
+ if(!g?.token)pedirClave();
+ else{if(URL_SHEETS)g.url=URL_SHEETS;con=g;$('#estado').textContent='Abriendo tus cartas…';
+  const abrir=()=>pedir(g.url,{accion:'cargar',token:g.token}).then(r=>{D=limpiar(r.datos);cargado=Date.now();falla='';entrar()}).catch(e=>{
+   if(e.sesion)return pedirClave(e.message);
+   const s=$('#estado');s.className='mal';s.textContent=e.message+' ';const b=document.createElement('button');b.textContent='Reintentar';b.onclick=()=>{s.className='';s.textContent='Abriendo tus cartas…';abrir()};s.append(b)});
+  abrir()}}
+}
+</script>
+</body>
+</html>
