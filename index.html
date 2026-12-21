@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Oráculo de luz y calma</title>
-<meta name="claude:search" content="App en español con un oráculo de 12 cartas originales que mezcla ángeles, meditación y estoicismo. Se saca una carta del día, se hace una tirada de tres, se sigue una respiración o meditación guiada con temporizador y se escribe un diario. Se instala en el celular y guarda en Google Sheets. Fondo azul noche, cartas lila y detalles dorados. También: cartas de ángeles, cartas de reflexión, tarot de meditación.">
+<meta name="claude:search" content="App en español con un oráculo de 77 cartas originales que mezcla ángeles, meditación y estoicismo. Se saca una carta al azar cuando se quiera, una carta del día, se hace una tirada de tres, se sigue una respiración o meditación guiada con temporizador y se escribe un diario. Se instala en el celular y guarda en Google Sheets. Fondo azul noche, cartas lila y detalles dorados. También: cartas de ángeles, cartas de reflexión, tarot de meditación.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#17143a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -57,6 +57,8 @@ main{max-width:1040px;margin:auto;padding:22px max(18px,env(safe-area-inset-righ
 .pregunta p{font:400 21px/1.3 Marcellus,Georgia,serif}
 .pregunta textarea{background:#fff;color:var(--oscuro)}
 .pregunta button{background:var(--oscuro);color:var(--tinta);justify-self:start}
+.azar{display:grid;justify-items:center}.azar button{background:var(--lila);color:var(--oscuro);min-height:54px;border-radius:27px;padding:8px 26px;font-size:18px;display:flex;align-items:center;gap:10px}
+.azar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dos,.lado{display:grid;gap:24px;align-content:start}
 @media(min-width:860px){.dos{grid-template-columns:330px minmax(0,1fr);gap:52px}.dos>.lado:first-child{position:sticky;top:96px;align-self:start}.dos .grande{width:300px}}
 </style>
@@ -94,7 +96,8 @@ main{max-width:1040px;margin:auto;padding:22px max(18px,env(safe-area-inset-righ
 <style>
 .todas{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:20px 16px}
 @media(min-width:860px){.todas{grid-template-columns:repeat(4,1fr);gap:28px}}
-.todas .carta{font-size:19px}
+.todas .carta{font-size:19px;content-visibility:auto}
+.todas .carta b{font-size:min(1em,4.4vw)}
 button[aria-pressed=true]{background:var(--lila);color:var(--oscuro)}
 </style>
 <section id="v-cartas" hidden></section>
@@ -154,6 +157,27 @@ const URL_SHEETS='https://script.google.com/macros/s/AKfycbwdStx9mZhAFRGivgeEKay
    Para separar párrafos se usa \n
    practica.ritmo = segundos de [inhalar, pausa, exhalar, pausa]
    practica.pasos = frases de una meditación guiada (se reparten en el tiempo elegido) */
+/* Prácticas que comparten varias cartas */
+const PR={
+lento:{n:'Respirar lento',ritmo:[4,0,6,0]},
+parejo:{n:'Respirar parejo',ritmo:[5,0,5,0]},
+largo:{n:'Soltar el aire largo',ritmo:[4,0,8,0]},
+fuerza:{n:'Respirar para tomar fuerza',ritmo:[4,2,4,2]},
+luz:{n:'Luz en el pecho',pasos:['Siéntate con comodidad y cierra los ojos si quieres.','Imagina una luz pequeña en el centro de tu pecho.','Cada vez que tomas aire, la luz crece un poco.','Deja que llegue a tus hombros, tus brazos y tus manos.','Ahora la luz te rodea por completo.','Quédate un momento ahí y abre los ojos despacio.']},
+sonrisa:{n:'Sonrisa suave',pasos:['Afloja la frente y la mandíbula.','Dibuja una sonrisa muy pequeña, casi invisible.','Recuerda un momento en que te reíste mucho.','Siente en qué parte del cuerpo vive esa alegría.','Mándale esa sonrisa a alguien que quieres.','Ahora mándatela a ti.']},
+deseos:{n:'Buenos deseos',pasos:['Pon una mano en el corazón y respira.','Repite por dentro: "Que yo esté en paz".','Piensa en alguien que quieres: "Que esté en paz".','Piensa en alguien que casi no conoces: "Que esté en paz".','Envía ese deseo a todos los seres vivos.','Vuelve a ti y descansa un momento.']},
+cuerpo:{n:'Recorrer el cuerpo',pasos:['Siéntate o acuéstate con comodidad.','Lleva tu atención a los pies. Aflójalos.','Sube a las piernas y a la espalda. Déjalas descansar.','Afloja la barriga, las manos y los brazos.','Suelta los hombros, el cuello y la cara.','Siente todo el cuerpo a la vez, tranquilo.']},
+sonidos:{n:'Escuchar los sonidos',pasos:['Quédate quieta y escucha.','Busca el sonido más lejano que puedas oír.','Ahora busca uno que esté cerca.','Escucha tu propia respiración.','No digas si te gustan o no. Solo escúchalos.','Fíjate en el silencio que hay entre un sonido y otro.']},
+lugar:{n:'Un lugar seguro',pasos:['Respira y siente el apoyo del asiento.','Imagina un lugar donde te sientes segura. Puede ser real o inventado.','Mira sus colores y su luz.','Escucha sus sonidos y siente su temperatura.','Allí nadie te pide nada. Descansa.','Recuerda que puedes volver cuando quieras.']},
+arbol:{n:'Raíces de árbol',pasos:['Pon los pies en el suelo y siente cómo te sostiene.','Imagina que de tus pies salen raíces.','Bajan despacio y se agarran de la tierra.','Tu espalda es el tronco, firme y tranquilo.','Tus pensamientos son hojas que se mueven con el viento.','Las hojas se mueven, pero el árbol sigue en su lugar.']},
+rio:{n:'Hojas en el río',pasos:['Imagina que estás sentada a la orilla de un río.','El agua pasa despacio y lleva hojas.','Pon un pensamiento sobre una hoja y mira cómo se va.','Llega otro. Ponlo en otra hoja.','Si alguno regresa, no pasa nada. Vuelve a ponerlo en el agua.','El río sigue y tú estás tranquila en la orilla.']},
+repaso:{n:'Repasar el día',pasos:['Respira y mira tu día como si fuera una película.','Recuerda algo que salió bien. Agradécelo.','Recuerda algo que quisieras haber hecho distinto.','Piensa qué harás la próxima vez, sin regañarte.','Despide el día: ya pasó y ya aprendiste.','Descansa un momento sin pensar en nada más.']},
+manana:{n:'Preparar el día',pasos:['Respira hondo y endereza la espalda.','Piensa en lo más importante que quieres hacer.','Imagina que lo haces con calma, paso a paso.','Puede haber un tropiezo. Imagínate resolviéndolo tranquila.','Elige una palabra que te acompañe hoy.','Repítela tres veces y abre los ojos.']},
+caminar:{n:'Caminar despacio',pasos:['Ponte de pie en un lugar seguro, con los ojos abiertos.','Da un paso lento. Siente el talón y luego la punta.','Da otro paso, sin apuro por llegar.','Mira algo que tengas delante: una hoja, una sombra, un color.','Sigue caminando y siente el aire en la cara.','Detente, respira y siente los pies en el suelo.']},
+gracias:{n:'Tres gracias',pasos:['Pon una mano en el pecho y respira con calma.','Piensa en una persona que te haya hecho un bien.','Ahora dale las gracias a tu cuerpo por algo que hizo hoy.','Agradece algo pequeño: una taza, un saludo, una sombra.','Quédate un momento con esa sensación, sin palabras.','Sonríe un poco y abre los ojos.']},
+punto:{n:'Mirar un solo punto (dhāraṇā)',pasos:['Siéntate con la espalda cómoda y suelta los hombros.','Elige un punto para mirar: un objeto, una luz o tu respiración.','Deja ahí tu atención, con suavidad y sin forzar.','Si tu mente se va, no pasa nada. Vuelve al punto.','Vuelve otra vez. Cada vez que regresas, estás practicando.','Ahora siente todo tu cuerpo y termina despacio.']},
+abrazo:{n:'Abrazo para ti',pasos:['Cruza los brazos y pon cada mano en el hombro contrario.','Aprieta un poquito, como un abrazo suave.','Respira despacio y siente el calor de tus manos.','Di por dentro: "Estoy aquí para mí".','Si llega una emoción, déjala pasar por el abrazo.','Baja los brazos con calma y descansa.']}
+};
 const CARTAS=[
 {id:'calma',n:'Calma',f:'#cfc3f2',
  m:'Hoy no tienes que correr. Imagina que un ángel se sienta a tu lado, en silencio, y te dice: "Descansa un momento, yo te acompaño".\nTal vez a tu alrededor hay ruido, prisa o personas alteradas. Eso está afuera. Tú puedes mirarlo sin dejar que entre en tu corazón, como quien ve llover desde la ventana de su casa.\nRespira despacio. No todo se tiene que resolver hoy. Cuando te calmas, piensas mejor, hablas mejor y encuentras salidas que antes no veías.',
@@ -226,7 +250,397 @@ const CARTAS=[
  e:'Marco Aurelio aconsejaba no angustiarse por el futuro. Si llega un problema, lo enfrentarás con las mismas herramientas que usas hoy: tu razón, tu experiencia y tu carácter.\nNo necesitas resolver ahora lo que todavía no ha pasado. Prepárate en lo que puedas y deja que mañana llegue a su hora.',
  q:'¿Qué cosa difícil ya superé que demuestra de lo que soy capaz?',
  a:'Escribe tres cosas que sabes hacer bien. Elige una y úsala hoy a propósito para ayudarte a ti o para ayudar a otra persona.',
- practica:{n:'Firme como una montaña',pasos:['Siéntate y siente tu base, ancha y firme.','Imagina una montaña grande y tranquila.','Pasan nubes, lluvia y viento. La montaña sigue ahí.','Tú eres esa montaña, y respiras.','Deja que lo que pasó hoy pase por encima.','Llévate esa firmeza contigo al levantarte.']}}
+ practica:{n:'Firme como una montaña',pasos:['Siéntate y siente tu base, ancha y firme.','Imagina una montaña grande y tranquila.','Pasan nubes, lluvia y viento. La montaña sigue ahí.','Tú eres esa montaña, y respiras.','Deja que lo que pasó hoy pase por encima.','Llévate esa firmeza contigo al levantarte.']}},
+{id:'esperanza',n:'Esperanza',f:'#bfe0e6',
+ m:'Un ancla no quita las olas, pero evita que el barco se pierda. Hoy la esperanza hace eso por ti: te sostiene mientras pasa el mal tiempo.\nTener esperanza no es creer que todo saldrá perfecto. Es confiar en que todavía hay algo bueno por hacer y alguien con quien contar.\nBusca una señal pequeña: un mensaje, una mejoría, una puerta que antes estaba cerrada. Agárrate de ella hoy. Mañana buscarás la siguiente.',
+ e:'Séneca observó que muchas veces sufrimos más por lo que imaginamos que por lo que de verdad ocurre.\nLa esperanza sana no adivina el futuro. Deja la puerta abierta y, mientras tanto, hace lo que se puede hacer hoy.',
+ q:'¿Qué señal pequeña me dice que las cosas pueden mejorar?',
+ a:'Escribe una cosa buena que podría pasar este mes y un paso que puedas dar hoy para ayudarla a llegar.',
+ practica:PR.luz},
+{id:'alegria',n:'Alegría',f:'#f3e2ae',
+ m:'Hoy sale el sol dentro de ti. No tiene que haber una gran noticia. La alegría también vive en una canción, en una risa o en el olor del café.\nA veces nos da pena estar contentas cuando otros la están pasando mal, o pensamos que todavía no toca. Pero tu alegría no le quita nada a nadie. Al contrario, alumbra a los que están cerca.\nDale permiso de quedarse un rato. No la guardes para una ocasión especial.',
+ e:'Séneca le escribió a su amigo Lucilio que lo primero era aprender a alegrarse. Hablaba de una alegría que nace por dentro, no de la que depende de tener cosas.\nEsa alegría crece cuando vives de acuerdo con lo que crees y disfrutas lo que ya está contigo.',
+ q:'¿Qué me hace sonreír sin costarme casi nada?',
+ a:'Pon una canción que te guste y escúchala completa, sin hacer nada más. Si te dan ganas de bailar, baila.',
+ practica:PR.sonrisa},
+{id:'amistad',n:'Amistad',f:'#f1c2cd',
+ m:'Hay personas que llegan a tu vida como un regalo. Te escuchan, te dicen la verdad con cariño y se alegran cuando te va bien. Hoy tu ángel te las recuerda.\nLa amistad también necesita cuidado. Con las prisas, dejamos pasar las semanas y pensamos: "Después le escribo". Ese después puede ser hoy.\nY si te sientes sola, no cierres la puerta. Una amistad puede empezar con algo tan sencillo como preguntar "¿cómo estás?" y quedarse a oír la respuesta.',
+ e:'Séneca aconsejaba pensar bien antes de llamar amigo a alguien, y después confiar en esa persona de todo corazón.\nTambién decía que la amistad no se busca solo para recibir ayuda. Se busca para tener a quien cuidar y acompañar.',
+ q:'¿A quién extraño y no se lo he dicho?',
+ a:'Escríbele o llama hoy a una amistad solo para saber cómo está. Sin pedirle nada.',
+ practica:PR.deseos},
+{id:'familia',n:'Familia',f:'#f3cdbf',
+ m:'Un hogar no es solo una casa. Es el lugar donde alguien te espera, te guarda comida o te pregunta si llegaste bien. También puede ser la familia que tú elegiste.\nNinguna familia es perfecta. Hay cariño y también hay roces, silencios y maneras distintas de querer. No tienes que arreglarlo todo ni cargar con lo de todos.\nHoy mira a los tuyos con un poco más de paciencia, y pide que también la tengan contigo.',
+ e:'Un estoico llamado Hierocles imaginaba nuestras relaciones como círculos: primero tú, luego tu familia, después los amigos, los vecinos y toda la humanidad.\nLa tarea, decía, es ir acercando los círculos: tratar cada vez mejor a los que están más lejos, sin descuidar a los que están cerca.',
+ q:'¿Qué persona de mi familia necesita hoy un poco más de mi paciencia o de mi tiempo?',
+ a:'Comparte hoy un rato sin teléfono con alguien de tu casa, o llama a un familiar que tengas lejos.',
+ practica:PR.deseos},
+{id:'descanso',n:'Descanso',f:'#c9d8f3',
+ m:'Tu ángel apaga la luz con cuidado y te dice: "Ya hiciste bastante por hoy". El mundo seguirá ahí mañana, y tú vas a verlo mejor si descansas.\nDescansar no es un premio que tienes que ganarte. Es algo que tu cuerpo necesita, igual que el agua. Una lámpara que nunca se apaga también se quema.\nSi te cuesta parar, empieza por poco. Diez minutos sentada, sin resolver nada, ya son un buen comienzo.',
+ e:'Séneca decía que a la mente hay que darle descanso, porque después de una pausa se levanta mejor y con más fuerza. La comparaba con los campos fértiles, que se agotan si se siembran sin parar.\nParar a tiempo también es una forma de sabiduría.',
+ q:'¿Qué me está pidiendo mi cuerpo que no he querido escuchar?',
+ a:'Esta noche deja el teléfono fuera de tu alcance media hora antes de dormir. Baja las luces y haz algo tranquilo.',
+ practica:PR.cuerpo},
+{id:'silencio',n:'Silencio',f:'#cfc3f2',
+ m:'Cuando una campana deja de sonar, queda una paz suave en el aire. Hoy se te invita a entrar en ese espacio.\nPasamos el día entre voces, noticias, música y mensajes. Con tanto ruido es difícil saber qué sentimos de verdad. El silencio no está vacío: ahí aparece lo que habías dejado para después.\nSi al principio te incomoda, es normal. Quédate un poquito más. Muchas veces la respuesta que buscas habla muy bajito.',
+ e:'Epicteto recomendaba guardar silencio buena parte del tiempo, y decir solo lo necesario y con pocas palabras.\nNo era por ser frío. Quien habla menos tiene más tiempo para pensar, para observar y para no arrepentirse de lo que dijo.',
+ q:'¿Qué escucharía dentro de mí si apagara todo el ruido?',
+ a:'Regálate hoy cinco minutos sin música, sin televisión y sin teléfono. Solo siéntate y deja que pasen.',
+ practica:PR.sonidos},
+{id:'escucha',n:'Escucha',f:'#f4d3e2',
+ m:'Si acercas una caracola al oído, parece que el mar te habla. Con las personas pasa algo parecido: hay que acercarse para oír lo que llevan dentro.\nMuchas veces escuchamos pensando ya en lo que vamos a contestar. Hoy prueba otra cosa: mira a la persona, déjala terminar y no corras a darle un consejo.\nSentirse escuchada alivia mucho. Quizás hoy tú seas ese alivio para alguien. Y quizás también necesites pedir que te escuchen a ti.',
+ e:'Se cuenta que Zenón, el fundador del estoicismo, decía que tenemos dos oídos y una sola boca para escuchar más y hablar menos.\nEscuchar no significa estar de acuerdo con todo. Significa entender primero y responder después.',
+ q:'¿A quién he oído últimamente sin escucharlo de verdad?',
+ a:'En tu próxima conversación, no interrumpas. Antes de opinar, repite con tus palabras lo que entendiste y pregunta si fue eso.',
+ practica:PR.sonidos},
+{id:'palabra',n:'Palabra amable',f:'#dfe3b9',
+ m:'Una palabra puede quedarse años en el corazón de alguien. Seguro recuerdas alguna que te levantó en un día difícil. Hoy tú puedes regalar una así.\nTambién hay palabras que duelen, y casi siempre salen cuando estamos cansadas o molestas. No se trata de callarte lo que sientes. Se trata de buscar la forma de decirlo sin romper nada.\nY no olvides las palabras que te dices a ti. Esas las oyes todo el día. Que también sean amables.',
+ e:'Marco Aurelio se proponía hablar con sencillez, con respeto y sin fingir. También anotó que la amabilidad es muy fuerte cuando es sincera y no una máscara.\nAntes de hablar, puedes preguntarte tres cosas: ¿es verdad?, ¿hace falta?, ¿puedo decirlo con cariño?',
+ q:'¿Qué palabra buena necesita oír alguien cercano, y cuál necesito oír yo?',
+ a:'Dile hoy a una persona algo bueno que ves en ella. Que sea concreto: "Me gusta cómo explicas las cosas".',
+ practica:PR.deseos},
+{id:'verdad',n:'Verdad',f:'#ead2b4',
+ m:'Un farol no cambia el camino, solo deja verlo. La verdad hace lo mismo: al principio puede asustar, pero después permite caminar con seguridad.\nQuizás hay algo que ya sabes y has preferido no mirar. No tienes que resolverlo hoy. Basta con decírtelo sin vueltas: "Esto es lo que está pasando".\nCuando dejamos de escondernos una cosa, dejamos de gastar fuerzas en taparla. Esas fuerzas las vas a necesitar para lo que viene.',
+ e:'Marco Aurelio escribió que, si alguien le mostraba que estaba equivocado, cambiaría con gusto. Decía que la verdad nunca le ha hecho daño a nadie, y que el daño está en seguir en el error.\nCambiar de opinión cuando descubres algo nuevo no es debilidad. Es inteligencia.',
+ q:'¿Qué verdad estoy evitando mirar de frente?',
+ a:'Completa por escrito esta frase, sin adornos: "La verdad es que…". Nadie más tiene que leerla.',
+ practica:PR.luz},
+{id:'justicia',n:'Justicia',f:'#c2cbf0',
+ m:'Las columnas sostienen el techo porque cada una carga su parte. Así funciona la justicia en la vida diaria: que nadie lleve todo el peso y que a cada quien se le trate con dignidad.\nHoy fíjate en los pequeños repartos: las tareas de la casa, los turnos para hablar, el crédito por un trabajo. Ahí también se hace justicia.\nInclúyete en la cuenta. Ser justa con los demás y dura contigo no es justicia completa.',
+ e:'Para los estoicos, la justicia era una de las cuatro grandes virtudes, junto con la sabiduría, el valor y la templanza.\nMarco Aurelio se recordaba que también se puede ser injusto por no hacer nada. A veces lo correcto es decir algo cuando todos se quedan callados.',
+ q:'¿Dónde puedo ser más justa hoy, con otra persona o conmigo?',
+ a:'Reconoce en voz alta el trabajo de alguien que casi nunca recibe las gracias.',
+ practica:PR.parejo},
+{id:'sabiduria',n:'Sabiduría',f:'#d3ecd9',
+ m:'Se abre un libro delante de ti, y muchas de sus páginas las escribió tu propia vida. Sabes más de lo que crees.\nLa sabiduría no es tener respuesta para todo. Es saber cuándo hablar y cuándo esperar, a quién preguntar y qué vale la pena pelear. Eso se aprende viviendo, equivocándose y volviendo a intentar.\nAntes de buscar otro consejo afuera, pregúntate qué te ha enseñado ya la experiencia. Quizás conoces el próximo paso.',
+ e:'Epicteto enseñaba que nadie puede aprender lo que cree que ya sabe. Por eso la persona sabia sigue haciendo preguntas.\nY para los estoicos, saber algo no era solo repetirlo bonito. Era vivirlo. Una idea pequeña que practicas vale más que muchas que solo has leído.',
+ q:'¿Qué me ha enseñado la vida que hoy podría usar?',
+ a:'Anota una lección que aprendiste a las malas. Debajo escribe cómo puede ayudarte con algo que estás viviendo ahora.',
+ practica:PR.repaso},
+{id:'humildad',n:'Humildad',f:'#f3e2ae',
+ m:'La espiga llena de granos es la que se inclina. Quien tiene mucho por dentro no necesita estar demostrándolo a cada rato.\nSer humilde no es pensar que vales poco. Es saber lo que haces bien y también aceptar lo que te falta aprender. Es poder decir "no sé", "ayúdame" o "me equivoqué" sin sentir que se te cae el mundo.\nHoy suelta el esfuerzo de quedar bien siempre. Se descansa mucho cuando una puede ser como es.',
+ e:'Marco Aurelio era emperador, el hombre más poderoso de Roma, y aun así se escribía recordatorios para no creerse más que nadie.\nSe decía que todos venimos de lo mismo y vamos al mismo lugar. Recordarlo ayuda a tratar con igual respeto al jefe y a la persona que limpia.',
+ q:'¿En qué me haría bien pedir ayuda o reconocer que no sé?',
+ a:'Haz hoy una pregunta que te daba pena hacer, o pídele a alguien que te enseñe algo que domina.',
+ practica:PR.arbol},
+{id:'generosidad',n:'Generosidad',f:'#f1c2cd',
+ m:'El regalo que más se recuerda no siempre es el más caro. Puede ser tu tiempo, una receta, una mano con la mudanza o un rato de compañía.\nCuando das de corazón, algo se abre también en ti. Pero no te vacíes. Dar bien es dar lo que puedes, sin quedarte en deuda contigo misma ni esperar que te lo devuelvan.\nHoy busca una forma pequeña de compartir. Y si alguien quiere darte algo a ti, recíbelo con un "gracias" y sin disculparte.',
+ e:'Séneca escribió una obra completa sobre los favores. Decía que lo importante no es el tamaño de lo que se da, sino la intención con que se da.\nTambién aconsejaba a quien da un favor que lo olvide pronto, y a quien lo recibe que lo recuerde siempre.',
+ q:'¿Qué tengo de sobra que a otra persona le haría falta?',
+ a:'Regala algo que ya no usas y que esté en buen estado, o dedica quince minutos a ayudar a alguien.',
+ practica:PR.deseos},
+{id:'servicio',n:'Servicio',f:'#bfe0e6',
+ m:'Una jarra de agua sirve cuando se inclina hacia un vaso. Lo que sabes hacer también cobra sentido cuando le facilita la vida a alguien.\nTal vez piensas que lo tuyo es poca cosa. Pero explicar con paciencia, abrir la puerta temprano o preparar algo con cuidado cambia el día de otras personas, aunque no siempre te lo digan.\nEso sí: la jarra también se vuelve a llenar. Servir con alegría incluye guardar un poco de agua para ti.',
+ e:'Marco Aurelio comparaba a quien hace el bien con una vid: da su uva y no pide nada a cambio. Cuando llega la próxima temporada, vuelve a dar.\nHacer el bien, para los estoicos, es parte de nuestra naturaleza, igual que los ojos ven y los pies caminan.',
+ q:'¿A quién le facilito la vida con lo que hago, aunque no me lo diga?',
+ a:'Haz una tarea que le toca a otra persona, solo hoy y sin anunciarlo. Después, descansa un rato tú también.',
+ practica:PR.luz},
+{id:'fe',n:'Fe',f:'#f3cdbf',
+ m:'Una vela pequeña no acaba con toda la noche, pero cambia la habitación. Así trabaja la fe: no borra los problemas, te da luz para estar en medio de ellos.\nPuede ser fe en Dios, en la vida, en las personas o en el bien que haces cada día. No hace falta que sea perfecta ni que no tenga preguntas. Una fe con dudas también alumbra.\nHoy cuida esa llama. Protégela del viento de las malas noticias y acércate a lo que la mantiene encendida.',
+ e:'Los estoicos creían que el universo tiene un orden y que cada persona forma parte de él. Cleantes, uno de sus maestros, le escribió un himno a Dios en el que pedía ser guiado.\nConfiar no quita que tú hagas tu parte. Haces lo que puedes y entregas con paz lo que no puedes.',
+ q:'¿Qué me ayuda a mantener encendida mi fe cuando todo se pone oscuro?',
+ a:'Enciende una vela en un lugar seguro, o imagina una, y di en voz baja una oración o un deseo sincero. Si la encendiste, apágala al terminar.',
+ practica:PR.punto},
+{id:'amorpropio',n:'Amor propio',f:'#f4d3e2',
+ m:'Mírate hoy en el espejo como te mira alguien que te quiere. Sin buscar defectos. Ahí está una persona que ha pasado por mucho y sigue de pie.\nQuererte no es creerte mejor que los demás. Es tratarte con respeto: darte de comer a tu hora, descansar, no hablarte con dureza y alejarte de lo que te hace daño.\nNo tienes que cambiar nada para merecer cariño. Lo mereces hoy, así como estás.',
+ e:'Séneca contaba con alegría un avance que había notado en sí mismo: había empezado a ser su propio amigo. Decía que quien logra eso nunca está completamente solo.\nUn buen amigo te dice la verdad, pero no te humilla. Así puedes aprender a hablarte.',
+ q:'¿Cómo me trataría hoy si yo fuera mi mejor amiga?',
+ a:'Escribe tres cosas que te gustan de tu forma de ser. No valen solo las cosas que haces por otros.',
+ practica:PR.abrazo},
+{id:'limites',n:'Límites',f:'#cfc3f2',
+ m:'Una cerca alrededor de un jardín no es falta de cariño. Es la forma de que las flores crezcan sin que las pisen. Tú también necesitas una cerca, con su puerta.\nDecir "no" puede dar miedo. Pensamos que se van a molestar o que nos van a querer menos. Pero cada vez que dices "sí" sin querer, te dices "no" a ti misma.\nHoy practica un límite pequeño, con voz tranquila. Quien te quiere bien puede aprender a respetarlo.',
+ e:'Epicteto recordaba que tenemos poder sobre nuestras decisiones, y que nadie puede obligarnos por dentro a aceptar lo que no queremos.\nPoner un límite es usar ese poder. No controlas cómo reaccionará la otra persona, pero sí decides qué aceptas y cómo lo dices.',
+ q:'¿A qué estoy diciendo que sí cuando quisiera decir que no?',
+ a:'Practica esta frase en voz alta: "Gracias por pensar en mí, pero esta vez no puedo". Úsala hoy si hace falta, sin dar tantas explicaciones.',
+ practica:PR.fuerza},
+{id:'libertad',n:'Libertad',f:'#c9d8f3',
+ m:'Un ave se detiene en la rama, mira el cielo y decide cuándo volar. Hoy recuerda que tú también tienes alas, aunque lleves tiempo sin usarlas.\nA veces no son otros los que nos amarran. Es la costumbre, el qué dirán o la idea de que ya es muy tarde. Mira esos nudos con calma, porque algunos se sueltan más fácil de lo que parece.\nNo tienes que cambiar toda tu vida. Elige hoy una cosa solo porque la quieres tú.',
+ e:'Epicteto nació esclavo y llegó a ser un gran maestro. Por eso, cuando hablaba de libertad, sabía lo que decía: nadie es libre si no se gobierna a sí mismo.\nPueden limitar lo que haces por fuera, pero tu manera de pensar y de responder sigue siendo tuya.',
+ q:'¿Qué haría distinto si no me preocupara tanto lo que piensen los demás?',
+ a:'Toma hoy una decisión pequeña solo por gusto propio: la ropa, el camino, la música o la comida.',
+ practica:PR.rio},
+{id:'cambio',n:'Cambio',f:'#cdb9ee',
+ m:'La oruga no sabe cómo será volar, pero igual teje su capullo. Quizás estás en ese momento raro en el que ya no eres la de antes y todavía no ves a la nueva.\nEs normal sentir confusión. Todo cambio tiene una parte incómoda, como estrenar zapatos. Eso no quiere decir que vayas mal.\nNo te apures por salir. Dentro del capullo también están pasando cosas importantes. Un día vas a abrir las alas y vas a entender el tiempo que tomó.',
+ e:'Marco Aurelio se preguntaba qué puede nacer sin que algo cambie. La leña cambia para calentar el agua, y la comida cambia para alimentarnos.\nTodo se transforma todo el tiempo. Cuando lo aceptas, el cambio deja de parecer un enemigo y se vuelve parte del camino.',
+ q:'¿Qué está cambiando en mí, y qué cosa buena podría salir de ahí?',
+ a:'Cambia hoy un detalle de tu rutina: otro camino, otro asiento, otro orden. Fíjate en cómo te sientes al hacerlo.',
+ practica:PR.rio},
+{id:'comienzo',n:'Nuevo comienzo',f:'#d3ecd9',
+ m:'Un brote verde sale de la tierra. Es pequeño y parece frágil, pero ya hizo lo más difícil: empezar.\nPuedes volver a comenzar un lunes, un jueves por la tarde o después de haber fallado cinco veces. No necesitas una fecha especial ni sentirte segura. Lo que viviste antes no se pierde, es la tierra donde ahora siembras.\nNo te compares con los árboles grandes. Ellos también fueron un brote. Hoy solo te toca un poco de agua y un poco de luz.',
+ e:'Séneca aconsejaba empezar a vivir ya, y contar cada día como si fuera una vida completa.\nNo hace falta esperar a que todo esté en orden. Cada mañana trae una página limpia, y lo que hagas con ella hoy ya cuenta.',
+ q:'¿Qué me gustaría empezar, o volver a empezar, aunque sea en pequeño?',
+ a:'Dedica diez minutos a ese comienzo hoy mismo. Pon un reloj y, cuando suene, puedes parar con orgullo.',
+ practica:PR.manana},
+{id:'cierre',n:'Cierre',f:'#ead2b4',
+ m:'El sol se despide cada tarde sin pedir perdón, y el cielo se pinta de colores. Hay finales que también pueden ser hermosos.\nQuizás una etapa ya terminó y todavía la estás sosteniendo: un trabajo, un proyecto, una forma de vivir. Cerrar no borra lo bueno. Lo guarda en su lugar para que puedas seguir.\nPuedes agradecer lo que fue y estar triste al mismo tiempo. Las dos cosas caben en el mismo atardecer.',
+ e:'Séneca comparaba la vida con una obra de teatro: no importa tanto que sea larga, sino que esté bien representada. Y también importa ponerle un buen final.\nUna etapa que termina no es un fracaso. Es una parte completa de tu historia.',
+ q:'¿Qué etapa de mi vida necesita una despedida tranquila?',
+ a:'Termina hoy algo que dejaste a medias, o escribe una nota corta de despedida a una etapa: qué le agradeces y qué dejas ir.',
+ practica:PR.largo},
+{id:'recuerdo',n:'Recuerdo',f:'#c2cbf0',
+ m:'Hay personas y momentos que ya no están como antes, pero siguen vivos en tu manera de reír, de cocinar o de dar consejos. Hoy puedes mirarlos con cariño.\nSi al recordar te llegan lágrimas, déjalas. Son otra forma del amor. Y si te llega una sonrisa, tampoco sientas culpa. No estás olvidando.\nLo que se quiso de verdad deja algo en nosotros que nadie puede quitar. Llévalo contigo sin prisa y a tu manera.',
+ e:'Séneca escribió a personas que habían perdido a un ser querido. No les pedía que no lloraran. Les decía que el tiempo compartido ya es nuestro y que nada puede borrarlo.\nCon los días, el recuerdo puede volverse más dulce que doloroso.',
+ q:'¿Qué me dejó de bueno esa persona o ese momento que hoy recuerdo?',
+ a:'Mira una foto, prepara una receta o cuenta una anécdota que mantenga vivo un recuerdo bonito. Si te pesa mucho, compártelo con alguien de confianza.',
+ practica:PR.luz},
+{id:'consuelo',n:'Consuelo',f:'#f3cdbf',
+ m:'Imagina una taza caliente entre tus manos en una tarde fría. Así quiere llegarte hoy este mensaje: sin exigirte nada, solo para acompañarte.\nSi algo te duele, no tienes que hacerte la fuerte todo el tiempo. No hace falta explicar por qué ni compararlo con lo que sufren otros. Tu dolor cuenta.\nBusca algo que te abrigue: una voz amiga, una cobija, una oración, un rato de sol. Los días pesados también se atraviesan, y es más fácil con compañía.',
+ e:'Los estoicos no enseñaban a no sentir. Séneca decía que es natural que nos salgan lágrimas, y que nadie debería avergonzarse de ellas.\nLo que proponían era no quedarnos solos dentro del dolor: sentirlo, darle su lugar y, poco a poco, volver a la vida.',
+ q:'¿Qué o quién me da calor cuando me siento mal?',
+ a:'Prepárate algo caliente o abrígate, y habla hoy con alguien de confianza sobre cómo te sientes, aunque sean cinco minutos.',
+ practica:PR.abrazo},
+{id:'proteccion',n:'Protección',f:'#dfe3b9',
+ m:'Tu ángel guardián pone un escudo de luz a tu alrededor. No es un muro que te encierra. Es un recordatorio de que mereces sentirte segura.\nProtegerte también es una tarea tuya: escoger bien con quién hablas de tus cosas, alejarte de lo que te apaga y pedir ayuda cuando algo no está bien.\nHaz caso a esa voz que te dice "aquí no". No tienes que convencer a nadie para cuidarte. Tu paz vale el esfuerzo.',
+ e:'Marco Aurelio se preparaba por la mañana pensando que ese día podía encontrarse con gente mentirosa, envidiosa o de mal genio. Así no lo tomaba por sorpresa.\nPrepararte no es esperar lo peor. Es salir a la calle con calma, sabiendo que los demás no deciden quién eres tú.',
+ q:'¿De qué o de quién necesito cuidar mejor mi paz?',
+ a:'Revisa hoy una fuente de malestar: un grupo de mensajes, una cuenta o una conversación. Silénciala o aléjate por unos días.',
+ practica:PR.lugar},
+{id:'perseverancia',n:'Perseverancia',f:'#cfc3f2',
+ m:'Una escalera se sube peldaño por peldaño. Desde abajo se ve larga, pero cuando miras hacia atrás te sorprende lo que has subido.\nHay días en que avanzas mucho y días en que solo logras no bajar. Los dos cuentan. Seguir no siempre se nota desde afuera, pero tú sabes lo que te ha costado.\nSi hoy estás cansada, siéntate en el escalón. Descansar no es abandonar. Cuando recuperes el aliento, pon el pie en el siguiente.',
+ e:'Marco Aurelio escribió que lo que se atraviesa en el camino puede convertirse en parte del camino. Un obstáculo te obliga a buscar otra manera, y así aprendes algo nuevo.\nAntes de rendirte, pregúntate si necesitas parar del todo o solamente cambiar la forma de intentarlo.',
+ q:'¿Cuánto he avanzado ya, aunque todavía me falte?',
+ a:'Escribe tres peldaños que ya subiste en una meta tuya. Después elige el próximo, uno que puedas hacer esta semana.',
+ practica:PR.fuerza},
+{id:'disciplina',n:'Constancia',f:'#c9d8f3',
+ m:'Un día marcado en el calendario parece poca cosa. Muchos días marcados cambian una vida. La constancia no hace ruido, pero construye.\nNo dependas solo de las ganas, porque las ganas van y vienen. Ponte algo tan pequeño que puedas hacerlo hasta en un día malo: una página, cinco minutos, un vaso de agua.\nY si un día fallas, no rompas el calendario. Solo vuelve al siguiente. Lo que importa no es no caerse, es regresar.',
+ e:'Epicteto enseñaba que cada hábito se hace fuerte cuando se repite. Si quieres caminar bien, camina. Si quieres leer bien, lee.\nPor eso cuida lo que repites. Cada pequeña acción es un voto por la persona que quieres ser.',
+ q:'¿Qué hábito pequeño me haría bien si lo repitiera cada día?',
+ a:'Elige un hábito de menos de cinco minutos y pégalo a algo que ya haces, como cepillarte los dientes. Empieza hoy.',
+ practica:PR.parejo},
+{id:'trabajo',n:'Trabajo',f:'#ead2b4',
+ m:'Cada engranaje, por pequeño que sea, ayuda a que todo se mueva. Lo que tú haces también mueve algo, aunque nadie lo aplauda.\nHoy mira tu trabajo con otros ojos. Hay cariño en las cosas bien hechas y hay personas que se benefician de ellas. Eso tiene mucho valor.\nPero recuerda que tú no eres solo lo que produces. Vales lo mismo un día de mucho trabajo que un día de descanso. Haz tu parte bien y después suelta las herramientas.',
+ e:'Cleantes, uno de los primeros estoicos, era tan pobre que sacaba agua de los pozos durante la noche para poder estudiar de día. No sentía vergüenza de su trabajo.\nPara ellos, la dignidad no estaba en el puesto, sino en la honradez y el cuidado con que se hacían las cosas.',
+ q:'¿A quién ayuda lo que hago, y dónde necesito ponerle un alto al trabajo?',
+ a:'Escoge la tarea más importante de tu día y hazla primero. Ponle también una hora de cierre a tu jornada y respétala.',
+ practica:PR.manana},
+{id:'proposito',n:'Propósito',f:'#f3cdbf',
+ m:'Una flecha necesita saber hacia dónde va. Tú también caminas mejor cuando recuerdas para qué haces las cosas.\nEl propósito no tiene que ser algo enorme. Puede ser criar con amor, enseñar con paciencia, cuidar a un animal o dejar un lugar mejor de como lo encontraste.\nSi hoy te sientes perdida, no busques la gran respuesta. Pregúntate qué cosas te dan paz al final del día y a quién le sirven. Por ahí va el camino.',
+ e:'Marco Aurelio tenía mañanas en que no quería levantarse. Entonces se recordaba que había nacido para hacer su parte en el mundo, igual que las abejas, las hormigas y los árboles hacen la suya.\nTu parte no tiene que parecerse a la de nadie más.',
+ q:'¿Para qué me levanto cada mañana, además de cumplir?',
+ a:'Termina esta frase y ponla donde la veas: "Lo que hago vale la pena porque…".',
+ practica:PR.manana},
+{id:'rumbo',n:'Rumbo',f:'#bfe0e6',
+ m:'La brújula no camina por ti, pero siempre señala el norte. Dentro de ti hay algo parecido: tus valores, eso que no quieres perder pase lo que pase.\nCuando hay muchas voces diciéndote por dónde ir, vuelve a esa brújula. Pregúntate si lo que vas a hacer se parece a la persona que quieres ser.\nQuizás te desviaste un poco. No es grave. Basta con girar unos pasos. El norte sigue en el mismo lugar.',
+ e:'Séneca decía que a quien no sabe a qué puerto va, ningún viento le sirve.\nNo hace falta tener todo el mapa. Pero saber qué es importante para ti te ayuda a decir que sí a unas cosas y que no a otras, sin tanta angustia.',
+ q:'¿Cuáles son las tres cosas que no quiero perder en mi vida?',
+ a:'Escribe tus tres valores más importantes. Antes de tu próxima decisión, míralos y pregúntate cuál opción los respeta mejor.',
+ practica:PR.punto},
+{id:'decision',n:'Decisión',f:'#d3ecd9',
+ m:'Estás frente a un letrero con dos caminos. Llevas rato mirándolo, y quedarte parada también cansa.\nPocas decisiones son para siempre. En la mayoría puedes corregir, regresar o aprender algo por el camino. No busques la opción perfecta. Busca una que sea buena y que puedas defender con tranquilidad.\nRespira, junta la información que tienes y ponte una fecha para decidir. Cuando elijas, camina con confianza y no sigas mirando hacia atrás a cada paso.',
+ e:'Los estoicos separaban la decisión del resultado. De ti depende pensar bien, pedir consejo y elegir con honestidad. El resultado también depende de otras cosas.\nEra como un arquero: puede apuntar con cuidado, pero después de soltar la flecha también cuenta el viento.',
+ q:'Si nadie fuera a juzgarme, ¿qué camino elegiría?',
+ a:'Divide una hoja en dos y anota lo bueno y lo difícil de cada opción. Si es algo pequeño, decídelo hoy mismo.',
+ practica:PR.lento},
+{id:'prudencia',n:'Prudencia',f:'#dfe3b9',
+ m:'Una lupa sirve para mirar mejor antes de actuar. Hoy se te pide eso: acércate un poco más antes de sacar conclusiones.\nNo es miedo ni desconfianza. Es darte tiempo. Leer bien antes de firmar, preguntar antes de suponer, dormir antes de contestar un mensaje que te alteró.\nLo que es bueno para ti casi nunca exige que respondas en este mismo segundo. Si alguien te mete mucha prisa, míralo con más cuidado todavía.',
+ e:'Epicteto aconsejaba que, antes de empezar algo, miraras también lo que viene después. Quien quiere ganar una competencia, decía, tiene que pensar en el entrenamiento y no solo en el premio.\nPensar antes no te quita valor. Hace que tu esfuerzo llegue más lejos.',
+ q:'¿Qué me falta saber antes de decidir o de opinar sobre este asunto?',
+ a:'Hoy, ante algo importante, di: "Déjame pensarlo y te contesto mañana". Usa ese tiempo para averiguar un dato que te falte.',
+ practica:PR.lento},
+{id:'sencillez',n:'Sencillez',f:'#cdb9ee',
+ m:'Unas pocas piedras, una sobre otra, pueden ser una obra hermosa. No hace falta añadir más. Hoy la invitación es quitar, no poner.\nA veces la vida pesa porque está llena: de cosas, de compromisos, de pestañas abiertas en la cabeza. Mira qué puedes sacar para que lo importante respire.\nUna mesa limpia, una comida sin apuros, una tarde sin planes. Con poco también se puede estar muy bien.',
+ e:'A Epicteto le robaron una lámpara de hierro y se compró una de barro. No hizo un drama: decía que uno solo puede perder lo que tiene.\nSéneca aconsejaba lo mismo de otra manera: no es pobre quien tiene poco, sino quien siempre quiere más.',
+ q:'¿Qué me está sobrando que me quita espacio o tranquilidad?',
+ a:'Ordena hoy una sola gaveta, una bolsa o una carpeta del teléfono. Quédate con lo que usas y despide el resto.',
+ practica:PR.parejo},
+{id:'armonia',n:'Armonía',f:'#f4d3e2',
+ m:'Una canción tiene notas altas, notas bajas y silencios. Si todas sonaran igual, no habría música. Tu vida también necesita esa mezcla.\nHabrá días alegres y días apagados, momentos de estar con gente y momentos a solas. No es que algo ande mal. Es el ritmo.\nY cuando convivas con personas muy distintas a ti, recuerda la orquesta: no todos tocan lo mismo, pero pueden sonar bien juntos si se escuchan.',
+ e:'Zenón decía que la meta era vivir en armonía. Los estoicos lo explicaban así: que lo que piensas, lo que dices y lo que haces vayan por el mismo camino.\nCuando esas tres cosas chocan, sentimos ruido por dentro. Cuando se acercan, llega la paz.',
+ q:'¿Qué parte de mi vida suena desafinada, y qué ajuste pequeño le vendría bien?',
+ a:'Escoge una promesa que te hiciste y cúmplela hoy en su versión más sencilla.',
+ practica:PR.parejo},
+{id:'creatividad',n:'Creatividad',f:'#f3e2ae',
+ m:'Un pincel lleno de color espera tu mano. No importa si crees que no eres artista. Creas cuando cocinas con lo que hay, cuando arreglas algo o cuando inventas un juego.\nLa creatividad se asusta cuando la juzgan muy rápido. Hoy déjala hacer su desorden. Lo primero que salga no tiene que ser bueno, solo tiene que salir.\nQuizás la solución que buscas no está pensando más fuerte, sino jugando un poco.',
+ e:'Marco Aurelio se fijaba en la belleza de las cosas imperfectas: las grietas del pan al hornearse, los higos cuando se abren de maduros.\nUna obra tuya también puede tener grietas y ser hermosa. Lo perfecto suele quedarse sin empezar. Lo imperfecto existe y alegra.',
+ q:'¿Qué me gustaba crear cuando era niña y dejé de hacer?',
+ a:'Dibuja, escribe, canta o arma algo durante quince minutos. No se lo enseñes a nadie si no quieres.',
+ practica:PR.sonrisa},
+{id:'curiosidad',n:'Curiosidad',f:'#c9d8f3',
+ m:'Hay una llave en tu mano y muchas puertas por abrir. La curiosidad es esa llave: basta con preguntar "¿y cómo será esto?".\nCuando algo te confunde o te molesta, prueba a mirarlo con ojos curiosos. En vez de "¿por qué me pasa esto a mí?", pregunta "¿qué puedo descubrir aquí?". El ánimo cambia.\nNunca es tarde para aprender algo nuevo. La mente se mantiene joven cuando todavía se sorprende.',
+ e:'Séneca escribió que hay que seguir aprendiendo a vivir durante toda la vida. Siendo ya mayor, iba a escuchar las clases de un filósofo y no le importaba que los demás se rieran de él.\nPreguntar no muestra ignorancia. Muestra que sigues viva por dentro.',
+ q:'¿Qué me gustaría aprender solo por el gusto de saberlo?',
+ a:'Busca hoy la respuesta a una pregunta que siempre te has hecho, o pídele a alguien que te cuente cómo hace su trabajo.',
+ practica:PR.punto},
+{id:'asombro',n:'Asombro',f:'#c2cbf0',
+ m:'Una estrella fugaz cruza el cielo y por un segundo se te olvida todo lo demás. Ese segundo se llama asombro, y hace mucho bien.\nNo hace falta esperar algo tan especial. Mira cómo una hormiga carga una hoja, cómo cambia la luz por la tarde, cómo tus manos saben hacer cosas sin que lo pienses.\nEl mundo está lleno de maravillas pequeñas. Se esconden detrás de la prisa. Hoy camina más despacio y vuelve a verlas.',
+ e:'Marco Aurelio se aconsejaba mirar las estrellas e imaginar que corría junto a ellas. Decía que esos pensamientos limpian el polvo de la vida diaria.\nCuando miras algo inmenso, tus problemas no desaparecen, pero toman un tamaño más justo.',
+ q:'¿Qué cosa común dejaría maravillado a alguien que la viera por primera vez?',
+ a:'Sal esta noche a mirar el cielo durante cinco minutos. Si está nublado, observa de cerca una planta.',
+ practica:PR.sonidos},
+{id:'juego',n:'Juego',f:'#bfe0e6',
+ m:'Una chichigua sube cuando alguien se anima a correr con ella. Hoy tu niña interior quiere salir un rato, y no le interesa si queda bien o mal.\nCrecer no significa ponerse seria para siempre. Jugar descansa la mente, acerca a las personas y nos recuerda que no todo tiene que servir para algo.\nDi una tontería, haz una carrera, inventa una regla absurda. Las obligaciones van a seguir ahí, pero tú volverás a ellas con otra cara.',
+ e:'Séneca contaba que hasta los hombres más serios jugaban: decía que Sócrates no se avergonzaba de jugar con los niños.\nLa mente, igual que un arco, no puede estar siempre tensa. Si nunca se afloja, se rompe.',
+ q:'¿Cuándo fue la última vez que hice algo solo por diversión?',
+ a:'Dedica hoy diez minutos a jugar: con un niño, con un animalito, con cartas o con lo que tengas a mano.',
+ practica:PR.sonrisa},
+{id:'naturaleza',n:'Naturaleza',f:'#d3ecd9',
+ m:'Una hoja no se esfuerza por ser hoja. Recibe la luz, se mueve con el aire y, cuando llega el momento, cae. Hoy aprende de ella.\nPasamos mucho tiempo entre paredes y pantallas. El cuerpo lo nota, aunque no sepa decirlo. Un rato bajo un árbol, los pies en la tierra o el sonido de la lluvia pueden acomodar lo que una conversación no pudo.\nTú también eres parte de la naturaleza. También tienes tus temporadas.',
+ e:'Los estoicos aconsejaban vivir de acuerdo con la naturaleza. Entre otras cosas, eso significa aceptar que todo tiene su ciclo: crecer, dar fruto, descansar y empezar otra vez.\nNo le pedimos mangos a un árbol todo el año. Tampoco te lo pidas a ti.',
+ q:'¿En qué temporada estoy: de sembrar, de crecer, de cosechar o de descansar?',
+ a:'Pasa hoy al menos diez minutos al aire libre. Toca una hoja, siente el viento y deja el teléfono guardado.',
+ practica:PR.caminar},
+{id:'raices',n:'Raíces',f:'#ead2b4',
+ m:'Un árbol alto se sostiene por lo que no se ve. Tus raíces también están ahí: tu gente, tu tierra, las comidas de la infancia, los consejos de las abuelas.\nConocer de dónde vienes te da firmeza. Puedes agradecer lo bueno que recibiste y también decidir qué cosas no quieres repetir. Las dos son formas de honrar tu historia.\nCuando sientas que el viento es muy fuerte, no mires las ramas. Siente las raíces.',
+ e:'Marco Aurelio comenzó su libro con una lista de agradecimientos. Fue nombrando a su abuelo, a su madre y a sus maestros, y escribió qué aprendió de cada uno.\nNadie se hace solo. Reconocerlo no nos quita mérito. Nos recuerda que siempre hemos tenido apoyo.',
+ q:'¿Qué aprendí de los míos que quiero conservar, y qué prefiero no repetir?',
+ a:'Haz tu propia lista: tres personas que te formaron y una cosa que aprendiste de cada una. Si puedes, cuéntaselo a alguna.',
+ practica:PR.arbol},
+{id:'cuerpo',n:'Cuidar el cuerpo',f:'#f1c2cd',
+ m:'Tu cuerpo ha estado contigo en cada momento. Te ha llevado, te ha avisado cuando algo no anda bien y se ha recuperado muchas veces. Hoy dale las gracias.\nNo lo mires buscando lo que le falta. Míralo como a un amigo fiel que necesita sueño, comida, agua, movimiento y descanso.\nSi lleva días dándote una señal, no la dejes para después. Escucharte a tiempo, y buscar ayuda si hace falta, también es quererte.',
+ e:'Séneca recomendaba cuidar el cuerpo sin volverse su esclavo: ejercicios sencillos, que cansen lo justo, y volver pronto a cultivar también la mente.\nEl cuerpo es la casa donde vives. No tiene que ser de revista. Tiene que ser un lugar donde puedas estar bien.',
+ q:'¿Qué cuidado sencillo le debo a mi cuerpo esta semana?',
+ a:'Estírate con suavidad unos minutos o da una caminata tranquila. Si tienes una cita médica pendiente, pídela hoy.',
+ practica:PR.cuerpo},
+{id:'energia',n:'Energía',f:'#f3e2ae',
+ m:'Un rayo ilumina todo el cielo en un instante. Hoy sientes algo de esa chispa, o la estás necesitando. En los dos casos, úsala con cabeza.\nTu energía no es infinita. Fíjate en qué la enciende y en qué la apaga: hay personas, lugares y pensamientos que te cargan, y otros que te dejan vacía.\nNo la gastes toda en discusiones que no llevan a nada. Guárdala para lo que quieres ver crecer.',
+ e:'Marco Aurelio se recordaba no gastar el tiempo pensando en lo que otros hacen, dicen o planean, cuando eso no ayuda a nadie.\nCada vez que das vueltas a la vida ajena, le quitas fuerza a la tuya. Trae esa energía de regreso a tus manos.',
+ q:'¿Qué me da energía y qué me la quita?',
+ a:'Haz dos listas cortas: lo que te carga y lo que te descarga. Hoy añade una cosa de la primera y reduce una de la segunda.',
+ practica:PR.fuerza},
+{id:'pausa',n:'Pausa',f:'#dfe3b9',
+ m:'Entre dos árboles cuelga una hamaca. Te está esperando, y no te va a preguntar si terminaste todos los pendientes.\nHacer una pausa no es perder el tiempo. Es lo que permite que no te equivoques por cansancio ni le hables mal a quien no tiene la culpa.\nUna pausa puede durar un minuto: soltar los hombros, mirar por la ventana, tomar agua. Lo importante es que sea de verdad, sin revisar nada mientras tanto.',
+ e:'Séneca decía que la gente cuida mucho su dinero, pero regala su tiempo a cualquiera, aunque es lo único que no se puede recuperar.\nHacer una pausa es quedarte un ratito con algo que es tuyo. Defiéndelo sin pedir disculpas.',
+ q:'¿En qué momento de mi día cabría una pausa de verdad?',
+ a:'Pon hoy dos alarmas suaves con la palabra "Respira". Cuando suenen, detente un minuto completo.',
+ practica:PR.lento},
+{id:'respiracion',n:'Respiración',f:'#c9d8f3',
+ m:'El viento entra y sale sin que tengas que pedírselo. Tu respiración también. Te ha acompañado toda la vida, hasta en los momentos en que creíste que no podías más.\nCuando te asustas, se vuelve cortita. Cuando te calmas, se hace larga. Y lo mejor es que también funciona al revés: si la haces más lenta, muchas veces el cuerpo empieza a calmarse.\nNo cuesta nada y siempre la llevas contigo. Hoy vuelve a ella todas las veces que quieras.',
+ e:'Para los estoicos, el alma estaba hecha de un aliento que nos da vida y nos une con todo lo demás.\nNo tienes que creerlo igual que ellos. Pero puedes usar cada respiración como un recordatorio: estoy viva, estoy aquí y puedo elegir cómo responder.',
+ q:'¿Cómo está mi respiración ahora: corta y apurada, o tranquila?',
+ a:'Antes de abrir una puerta, contestar una llamada o empezar una tarea, respira una vez despacio. Hazlo todo el día.',
+ practica:PR.parejo},
+{id:'intuicion',n:'Intuición',f:'#cdb9ee',
+ m:'La luna cambia de forma, pero siempre es la misma. Dentro de ti hay una voz así: a veces se oye completa y a veces apenas se asoma.\nLa intuición junta muchas cosas que has vivido y te las dice en forma de sensación. Vale la pena escucharla. También vale la pena preguntarle: "¿Eres sabiduría o eres miedo?".\nEl miedo grita y mete prisa. La intuición suele hablar bajito y con calma. Dales tiempo a las dos, y aprenderás a distinguirlas.',
+ e:'Epicteto pedía no dejarse llevar por la primera impresión. Aconsejaba decirle: "Espera un poco, déjame ver quién eres".\nHaz lo mismo con tus corazonadas. No las botes ni las obedezcas a ciegas. Míralas a la luz de los hechos.',
+ q:'¿Qué presiento desde hace tiempo, y qué hechos lo apoyan?',
+ a:'Escribe una corazonada que tengas hoy, con la fecha. Vuelve a leerla dentro de un mes y mira qué pasó.',
+ practica:PR.punto},
+{id:'suenos',n:'Sueños',f:'#f4d3e2',
+ m:'Un globo de colores espera en el campo, listo para subir. Ese globo es un sueño tuyo que quizás guardaste porque "no era el momento".\nNo todos los sueños se cumplen tal como los imaginamos. Algunos cambian de forma, otros llegan más tarde. Pero soñar te muestra lo que tu corazón quiere cuidar.\nPara subir, un globo necesita aire caliente y también soltar peso. Pregúntate qué necesita el tuyo: un poco más de ánimo o dejar algo que ya no le sirve.',
+ e:'Los estoicos recomendaban planear con una frase en mente: "si nada lo impide". Así trabajaban con ganas por sus metas, sin derrumbarse cuando algo cambiaba.\nSueña en grande y sostén el plan con la mano abierta. Tu valor no depende de que todo salga como lo pensaste.',
+ q:'¿Qué sueño guardé que todavía me hace latir el corazón?',
+ a:'Escribe tu sueño en una frase y una sola acción de diez minutos que lo acerque un poco. Hazla esta semana.',
+ practica:PR.manana},
+{id:'aceptacion',n:'Aceptación',f:'#bfe0e6',
+ m:'El río no discute con las piedras. Las rodea y sigue su camino. Hoy puedes intentar algo parecido con eso que no se deja cambiar.\nAceptar no es que te guste ni que te rindas. Es dejar de gastar fuerzas en repetir "esto no debería estar pasando". Está pasando. Desde ahí se puede empezar a caminar.\nQuizás descubras que lo que más cansaba no era la piedra, sino los empujones que le dabas todos los días.',
+ e:'Epicteto aconsejaba no pedir que las cosas pasen como queremos, sino aprender a recibirlas como llegan. Decía que así la vida corre más tranquila.\nY si algo sí se puede cambiar, o te hace daño, actúa. Aceptar la realidad es el primer paso para mejorarla.',
+ q:'¿Contra qué realidad sigo peleando, aunque ya sé que es así?',
+ a:'Di en voz alta: "Esto es así por ahora". Después escribe una cosa que sí puedas hacer a partir de ahí.',
+ practica:PR.rio},
+{id:'flexibilidad',n:'Flexibilidad',f:'#d3ecd9',
+ m:'Cuando sopla el viento fuerte, el bambú se dobla y después vuelve a su lugar. No se rompe porque no se pone duro.\nQuizás hoy los planes cambien. En vez de pensar que todo se dañó, pregúntate qué otra forma tiene el día. A veces la segunda idea resulta mejor que la primera.\nSer flexible no es dejar que te lleven de un lado a otro. El bambú tiene raíces firmes. Por eso puede moverse sin perderse.',
+ e:'Marco Aurelio se decía que cambiar de opinión y seguir a quien te corrige también es un acto de libertad.\nPuedes ser firme en tus valores y flexible en la forma. El qué se cuida. El cómo se puede negociar.',
+ q:'¿En qué me estoy poniendo rígida, y qué pasaría si aflojo un poco?',
+ a:'Cuando hoy cambie un plan, di: "Está bien, ¿y ahora qué opciones hay?". Busca por lo menos dos.',
+ practica:PR.cuerpo},
+{id:'fortaleza',n:'Fortaleza',f:'#c2cbf0',
+ m:'Las olas golpean la roca una y otra vez. La roca sigue ahí y, al rato, el agua se calma a su alrededor. Hoy recuerda todo lo que has resistido.\nSer fuerte no es no llorar ni poder con todo. También es fuerte quien pide ayuda, quien descansa y quien vuelve a intentarlo con el corazón apretado.\nNo tienes que demostrarle tu fuerza a nadie. Está en ti, aunque hoy la sientas bajita.',
+ e:'Marco Aurelio usaba esta misma imagen: ser como la roca donde rompen las olas. Y añadía una idea curiosa: en vez de decir "qué mala suerte que me pasó esto", decir "qué bueno que puedo soportarlo sin amargarme".\nNo siempre sale a la primera. Es una práctica de toda la vida.',
+ q:'¿Qué tormenta pasada me enseñó lo fuerte que soy?',
+ a:'Recuerda un momento difícil que superaste y escribe qué te ayudó. Guarda esa nota para un día en que la necesites.',
+ practica:PR.arbol},
+{id:'tormenta',n:'Tormenta',f:'#cfc3f2',
+ m:'Hay días de nubes negras. Todo se junta: el cansancio, las malas noticias, las lágrimas sin aviso. Si hoy es uno de esos días, no te exijas sol.\nEn medio de una tormenta no se pinta la casa ni se toman grandes decisiones. Se busca techo, se abriga una y se espera acompañada. Eso es suficiente.\nNinguna tormenta dura para siempre. Pero si la tuya lleva demasiado tiempo, no la pases sola. Busca a alguien de confianza o a un profesional que te ayude.',
+ e:'Séneca decía que el buen piloto se conoce en la tormenta, y el soldado en la batalla. No porque les guste el peligro, sino porque ahí descubren lo que saben hacer.\nEl piloto no manda en el mar. Solo cuida el timón, y con eso ya hace mucho.',
+ q:'¿Qué es lo único que necesito cuidar mientras pasa esta tormenta?',
+ a:'Haz hoy solo lo básico: come, toma agua, descansa y cuéntale a alguien cómo estás. Lo demás puede esperar.',
+ practica:PR.lugar},
+{id:'renovacion',n:'Renovación',f:'#f3cdbf',
+ m:'Después de la lluvia sale el arcoíris y el aire huele a limpio. Algo en ti también se está lavando, aunque todavía queden charcos.\nNo tienes que volver a ser la misma de antes. Puedes salir de esto con otra mirada, con menos carga y con más claridad de lo que quieres.\nAbre las ventanas, cambia algo de lugar, estrena una costumbre. A veces el corazón entiende que empezó otra etapa cuando ve que la casa también cambió.',
+ e:'Marco Aurelio se retaba a sí mismo a imaginar que su vida ya había terminado y que lo que le quedaba era un regalo extra. Con esa idea, quería vivir ese resto como debía.\nHoy puedes mirar tu día así: como tiempo de regalo, listo para usarse de una manera nueva.',
+ q:'¿Qué quiero dejar en la etapa anterior y qué quiero traer conmigo?',
+ a:'Limpia o renueva un rincón de tu casa. Mientras lo haces, piensa en lo que quieres que entre en tu vida.',
+ practica:PR.largo},
+{id:'dominio',n:'Dominio propio',f:'#ead2b4',
+ m:'Tienes las manos en el timón. El mar puede estar movido, pero eres tú quien decide hacia dónde girar.\nCuando algo nos enciende, la primera respuesta suele ser la más dura. Un mensaje escrito con rabia, una puerta que se tira, una palabra que no se puede recoger. Hoy regálate unos segundos entre lo que sientes y lo que haces.\nPuedes estar molesta y tener razón. También puedes decirlo cuando la voz te haya vuelto a la calma. Ahí te van a escuchar mejor.',
+ e:'Séneca escribió un libro entero sobre la ira. Su consejo más conocido es sencillo: el mejor remedio para el enojo es esperar.\nNo se trata de tragártelo. Se trata de no dejar que el enojo maneje el barco. Primero baja la ola, después hablas.',
+ q:'¿Qué situación me saca de mis casillas, y cómo quisiera responder la próxima vez?',
+ a:'Si hoy te enojas, sal del lugar, toma agua o cuenta hasta veinte antes de hablar. Después di lo que necesitas sin insultar.',
+ practica:PR.largo},
+{id:'aprendizaje',n:'Aprendizaje',f:'#dfe3b9',
+ m:'Todo lápiz trae su borrador porque equivocarse es parte de escribir. Hoy mira tus errores así: como la prueba de que lo estás intentando.\nCuando algo sale mal, la mente dice: "Yo no sirvo para esto". Cambia esa frase por otra: "Todavía no me sale". Ese "todavía" abre una puerta.\nNadie nació sabiendo. Pregunta, practica y vuelve a intentarlo de otra forma. Dentro de un tiempo te vas a sorprender de lo que ahora haces sin pensar.',
+ e:'Cada noche, Séneca repasaba su día y se preguntaba qué había hecho mal y qué podía mejorar. Lo hacía sin castigarse. Se decía algo como: "Esta vez te perdono, pero no lo repitas".\nUn error mirado con calma se convierte en maestro.',
+ q:'¿Qué me enseñó mi último error?',
+ a:'Escribe un error reciente en una línea. Debajo, en otra línea, escribe lo que harás distinto la próxima vez. Luego pasa la página.',
+ practica:PR.repaso},
+{id:'paz',n:'Paz',f:'#d3ecd9',
+ m:'Una rama de olivo llega hasta tu puerta. Es una invitación a bajar la guardia, aunque sea por un rato.\nLa paz no es que no haya problemas. Es saber que, en medio de ellos, hay un lugar dentro de ti que puede estar tranquilo. Se llega ahí despacio: respirando, soltando una pelea, dejando una discusión sin ganar.\nPregúntate si hoy prefieres tener la razón o estar en paz. A veces se puede tener las dos cosas. Otras veces hay que escoger.',
+ e:'Marco Aurelio decía que siempre tenemos la opción de no hacernos una opinión sobre algo y no alterarnos por ello.\nNo todo necesita tu respuesta. Hay comentarios que se pueden dejar pasar, igual que se deja pasar un carro que hace mucho ruido.',
+ q:'¿Qué pelea, por fuera o por dentro, estoy lista para dejar?',
+ a:'Deja pasar hoy un comentario que normalmente contestarías. Observa cómo te sientes una hora después.',
+ practica:PR.lento},
+{id:'comunidad',n:'Comunidad',f:'#f3e2ae',
+ m:'Muchas manos alrededor de la misma mesa hacen que el trabajo pese menos y la comida sepa mejor. Hoy recuerda que no tienes que poder con todo tú sola.\nPerteneces a varios grupos: tu calle, tu trabajo, tu iglesia, tus amistades, la gente que comparte una causa contigo. En cada uno puedes dar algo y también recibir.\nSi te has alejado, acércate un poco. Saluda, pregunta, ofrece. Los lazos se tejen con gestos pequeños.',
+ e:'Marco Aurelio escribió que lo que no es bueno para la colmena tampoco es bueno para la abeja.\nLos estoicos se sentían ciudadanos del mundo entero. Para ellos, ayudar a los demás no era un sacrificio, sino cuidar una casa que también es nuestra.',
+ q:'¿A qué comunidad pertenezco, y qué puedo aportar esta semana?',
+ a:'Saluda hoy por su nombre a alguien que ves a menudo y con quien casi no hablas, o apoya una causa cercana.',
+ practica:PR.deseos},
+{id:'ensenanza',n:'Guiar a otros',f:'#bfe0e6',
+ m:'El faro no sale a buscar los barcos ni los regaña. Se queda en su sitio y da luz. Así guías tú, muchas veces sin darte cuenta.\nAlguien está aprendiendo de cómo hablas, cómo tratas a los demás y cómo te levantas cuando algo sale mal. Eso enseña más que cualquier discurso.\nNo te preocupes si no ves resultados enseguida. Hay semillas que florecen años después, lejos de quien las sembró. Tu luz llega más lejos de lo que imaginas.',
+ e:'Séneca decía que, mientras enseñamos, aprendemos. Y que el camino de los consejos es largo, pero el de los ejemplos es corto y efectivo.\nSi quieres que alguien aprenda paciencia, lo mejor que puedes hacer es dejar que la vea en ti.',
+ q:'¿Qué está aprendiendo de mí la gente que me rodea?',
+ a:'Comparte hoy algo que sabes con alguien que lo necesita, sin hacerlo sentir menos. Después agradece en silencio a quien te lo enseñó a ti.',
+ practica:PR.luz},
+{id:'honestidad',n:'Honestidad',f:'#c9d8f3',
+ m:'Un diamante deja pasar la luz porque es claro por dentro. Cuando eres honesta, vives más ligera: no tienes que recordar qué versión le contaste a cada quien.\nDecir la verdad no es decir todo lo que se te ocurre ni usarla para herir. Puedes ser clara y cuidadosa a la vez.\nEmpieza por ti. ¿Estás bien o solo dices que sí? ¿Quieres eso o te da pena decir que no? Ser sincera contigo hace más fácil serlo con los demás.',
+ e:'Marco Aurelio se propuso no perder tiempo hablando de cómo debe ser una buena persona, sino serlo.\nTambién se aconsejaba no hacer nada que tuviera que esconder. Es una buena prueba para el día a día: si me daría vergüenza que se supiera, quizás no es por ahí.',
+ q:'¿En qué me vendría bien ser más sincera, conmigo o con alguien?',
+ a:'Cuando hoy te pregunten "¿cómo estás?", contesta la verdad a una persona de confianza, aunque sea en pocas palabras.',
+ practica:PR.luz},
+{id:'respeto',n:'Respeto',f:'#cdb9ee',
+ m:'Una corona de laurel se entregaba para honrar a alguien. Hoy imagina que se la pones a cada persona con la que hables, y que también te la pones tú.\nRespetar es recordar que el otro tiene una historia que no conoces. Se nota en llegar a tiempo, en no burlarse, en aceptar un "no" y en saludar igual a todo el mundo.\nTambién tienes derecho a que te respeten. Si alguien no lo hace, puedes decirlo con calma o puedes retirarte.',
+ e:'Séneca, que era un hombre rico, escribió que a los esclavos había que tratarlos como personas y compañeros, cuando casi nadie en Roma pensaba así.\nDecía que trataras a quien tiene menos poder que tú como quisieras que te tratara quien tiene más.',
+ q:'¿A quién puedo mostrarle más respeto, y dónde necesito pedirlo para mí?',
+ a:'Escucha hoy una opinión distinta a la tuya sin burlarte y sin interrumpir. No tienes que estar de acuerdo.',
+ practica:PR.parejo},
+{id:'reconciliacion',n:'Reconciliación',f:'#f1c2cd',
+ m:'Un puente une dos orillas sin obligarlas a ser la misma. Quizás hay alguien al otro lado de un silencio que ya duró mucho.\nReconciliarse no siempre es volver a lo de antes. A veces es poder saludarse sin rencor. Y cuando la otra persona te hizo mucho daño o no es seguro acercarse, la paz se puede hacer por dentro, desde lejos.\nSi hoy quieres dar un paso, que sea pequeño y sincero. No puedes construir el puente completo, pero sí puedes poner tu parte.',
+ e:'Epicteto decía que cada cosa tiene dos asas: una por donde se puede cargar y otra por donde no. Si tu hermano te hace algo, no lo tomes por el lado de "me ofendió", sino por el de "es mi hermano".\nBusca el asa que te permita llevarlo sin lastimarte.',
+ q:'¿Con quién quisiera estar en paz, y qué paso me haría sentir tranquila?',
+ a:'Si es una relación segura para ti, manda un mensaje sencillo: "Hoy me acordé de ti, espero que estés bien". Si no lo es, escríbelo y guárdalo.',
+ practica:PR.deseos},
+{id:'ternura',n:'Ternura',f:'#f3cdbf',
+ m:'Una huellita en el suelo te recuerda a esos seres que quieren sin hacer preguntas. Los animales nos enseñan ternura con solo recostarse a nuestro lado.\nLa ternura no es debilidad. Hace falta mucha fuerza para seguir siendo suave en un mundo que a veces es duro.\nHoy baja un poco la voz, acaricia, sonríe, trata las cosas con delicadeza. Y deja que alguien sea tierno contigo, sin apurarte a decir que no hacía falta.',
+ e:'Marco Aurelio admiraba a uno de sus maestros porque era muy sereno y, al mismo tiempo, muy cariñoso.\nEso rompe la idea de que los estoicos eran fríos. Querían librarse de los enojos y los miedos, no del cariño.',
+ q:'¿Qué ser, persona o animalito, me enseñó lo que es la ternura?',
+ a:'Dale hoy un gesto tierno a alguien: una caricia a un animalito, un abrazo a quien lo quiera, una nota dulce en la mesa.',
+ practica:PR.abrazo},
+{id:'tiempo',n:'Tiempo',f:'#cfc3f2',
+ m:'El reloj marca las horas igual para todo el mundo. Lo que cambia es con qué las llenamos. Hoy mira con cariño en qué se te va el día.\nNo es para que hagas más cosas. Es para que hagas más de lo que te importa. A veces decimos "no tengo tiempo" cuando en realidad se lo dimos a algo que ni recordamos.\nGuarda un ratito para lo que de verdad quieres: una persona, un libro, tu descanso. Lo valioso también necesita un lugar en el horario.',
+ e:'Séneca escribió que no es que la vida sea muy corta, sino que perdemos mucho de ella. Bien usada, decía, es suficientemente larga.\nTambién recordaba que mientras dejamos las cosas para después, la vida pasa. No lo decía para asustar, sino para animar a vivir hoy.',
+ q:'¿A qué le estoy dando mi tiempo sin que me importe de verdad?',
+ a:'Mira cuánto usaste el teléfono ayer. Toma quince minutos de ese tiempo y dáselos hoy a algo o a alguien que quieres.',
+ practica:PR.repaso},
+{id:'oportunidad',n:'Oportunidad',f:'#c2cbf0',
+ m:'Se abre una ventana y entra aire nuevo. Tal vez es una invitación, una conversación inesperada o una idea que no te deja tranquila.\nLas oportunidades casi nunca llegan con un letrero. Muchas veces parecen trabajo, un cambio de planes o hasta un problema. Asómate antes de decir que no.\nTampoco tienes que aceptarlas todas. Pregúntate si esa ventana da al paisaje que tú quieres ver. Si es así, no esperes a estar perfecta. Ábrela un poco más.',
+ e:'Zenón era comerciante y perdió su mercancía en un naufragio. Así llegó a Atenas, entró en una librería, conoció la filosofía y terminó fundando el estoicismo. Después decía que aquel naufragio había sido un buen viaje.\nLo que hoy parece una pérdida también puede abrir una ventana.',
+ q:'¿Qué posibilidad tengo delante que todavía no he querido mirar?',
+ a:'Responde hoy a una invitación, pide información sobre algo que te interesa o levanta la mano cuando normalmente te quedarías callada.',
+ practica:PR.manana},
+{id:'abundancia',n:'Abundancia',f:'#dfe3b9',
+ m:'Una canasta llena de frutas se comparte y todavía alcanza. Hoy mira todo lo que hay en tu canasta, más allá del dinero: afectos, habilidades, recuerdos, salud, fe, ideas.\nCuando solo miramos lo que falta, la canasta parece vacía. No se trata de negar las necesidades. Se trata de no olvidar con qué cuentas para enfrentarlas.\nLa abundancia también se nota en poder decir: "Con esto me basta por hoy". Esa frase da una riqueza muy tranquila.',
+ e:'Séneca le decía a Lucilio que, si quería hacer rica a una persona, no le añadiera dinero, sino que le quitara deseos. La idea la tomó de otro filósofo, Epicuro.\nPuedes trabajar por mejorar y a la vez disfrutar lo que ya tienes. Una cosa no quita la otra.',
+ q:'¿De qué tengo en abundancia y casi nunca lo cuento?',
+ a:'Escribe diez cosas que tienes hoy y que no se compran con dinero. Comparte una de ellas con alguien.',
+ practica:PR.gracias},
+{id:'ligereza',n:'Ligereza',f:'#f4d3e2',
+ m:'Soplas un diente de león y sus semillas salen volando. Ninguna pregunta a dónde va. Hoy permítete un poco de esa ligereza.\nHay asuntos serios, claro que sí. Pero no todo lo es. Quizás le has dado mucho peso a un comentario, a un detalle o a algo que nadie más recuerda.\nPregúntate: "¿Esto importará dentro de un año?". Si la respuesta es no, sóplalo. Guarda tus fuerzas para lo que sí lo merece.',
+ e:'Marco Aurelio practicaba mirar las cosas desde arriba, como si viera la tierra desde el cielo: las ciudades, los mercados, las bodas, los pleitos, todo pequeñito.\nDesde esa altura, muchos problemas pierden peso. No porque no valgas, sino porque el mundo es más grande que un mal rato.',
+ q:'¿A qué le estoy dando más importancia de la que tiene?',
+ a:'Escoge una preocupación pequeña y decide no hablar de ella hasta mañana. Mira si mañana sigue siendo importante.',
+ practica:PR.largo},
+{id:'humor',n:'Buen humor',f:'#f3e2ae',
+ m:'Una sonrisa puede desarmar un día entero de mal genio. Hoy tu ángel viene de buen humor y quiere contagiarte.\nReírte de ti misma con cariño es un gran descanso. Se te cayó el café, dijiste un nombre por otro, saliste con la blusa al revés. Un día será una buena historia, así que puede empezar a serlo ahora.\nEl humor no tapa lo que duele. Le abre una ventanita para que entre el aire. Y siempre sabe mejor compartido.',
+ e:'Epicteto recomendaba algo muy gracioso: si alguien habla mal de ti, no te defiendas tanto. Contesta que esa persona no conocía tus otros defectos, porque si no, los habría mencionado también.\nQuien sabe reírse de sí mismo es difícil de ofender.',
+ q:'¿De qué cosa que hoy me molesta me podría reír dentro de un tiempo?',
+ a:'Cuéntale a alguien una anécdota tuya que dé risa, o mira algo que siempre te haga reír.',
+ practica:PR.sonrisa},
+{id:'refugio',n:'Refugio interior',f:'#cfc3f2',
+ m:'Dentro de ti hay un castillo con las puertas abiertas solo para ti. Nadie puede entrar sin tu permiso. Allí hay silencio, luz y un lugar donde sentarte.\nCuando afuera todo grite, puedes ir un momento. No es escapar de la vida. Es recoger fuerzas para volver a ella. Unos segundos con los ojos cerrados ya sirven para tocar la puerta.\nCuanto más visites ese lugar, más fácil será encontrarlo. Hoy hazle una visita corta y deja una vela encendida.',
+ e:'Marco Aurelio observaba que la gente busca descanso en el campo, en la playa o en la montaña. Y se recordaba que podía retirarse dentro de sí mismo cuando quisiera.\nDecía que en ningún lugar se encuentra tanta tranquilidad como en la propia alma, si está en orden.',
+ q:'¿Cómo es mi lugar de paz por dentro, y qué me ayuda a llegar a él?',
+ a:'Describe por escrito tu refugio: colores, sonidos, olores. Cuando hoy te sientas agitada, cierra los ojos y entra por un minuto.',
+ practica:PR.lugar}
 ];
 /* Dibujos originales, centrados en 100,100 */
 const O='#d79a1e',T='#3b2f7a',B='#fffaf0';
@@ -243,6 +657,78 @@ compasion:`<path d="M100 140C58 114 55 88 64 75c11-15 29-11 36 5 7-16 25-20 36-5
 paciencia:`<path d="M76 66h48c0 20-10 26-18 34 8 8 18 14 18 34H76c0-20 10-26 18-34-8-8-18-14-18-34z" fill="${B}"/><path d="M83 80h34c-3 9-11 14-17 20-6-6-14-11-17-20zM80 134c2-12 12-16 20-16s18 4 20 16z" fill="${O}"/><path d="M100 98v22" stroke="${O}" stroke-width="2"/><path d="M70 63h60M70 137h60" stroke="${T}" stroke-width="7" stroke-linecap="round"/>`,
 destino:`<path d="M100 101c4-7 14-1 12 8-3 12-22 13-29 1-9-16 6-35 25-33 24 2 34 29 22 48-15 22-49 21-64-1" fill="none" stroke="${T}" stroke-width="7" stroke-linecap="round"/><circle cx="66" cy="124" r="7" fill="${O}"/><circle cx="100" cy="101" r="5" fill="${O}"/>`,
 confianza:`<circle cx="106" cy="86" r="27" fill="${O}"/><path d="m46 138 38-54 27 54z" fill="${T}"/><path d="m82 138 34-42 38 42z" fill="#6455ab"/><path d="m84 84 11 23-9-5-8 6-6-7z" fill="${B}"/>`};
+const L=(c=T,w=4)=>`fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+const giro=(n,s,o=0)=>Array.from({length:n},(_,i)=>`<g transform="rotate(${o+i*360/n} 100 100)">${s}</g>`).join('');
+const estr=(x,y,r,c)=>`<path transform="translate(${x} ${y}) scale(${r/10})" d="M0-10 2.5-2.5 10 0 2.5 2.5 0 10-2.5 2.5-10 0-2.5-2.5z" fill="${c}"/>`;
+const coraz=(x,y,k,c)=>`<path transform="translate(${x} ${y}) scale(${k})" d="M0 10C-12 2-11-8-5-8-2-8 0-5 0-4 0-5 2-8 5-8 11-8 12 2 0 10z" fill="${c}"/>`;
+const VE='#4f9d69',RO='#c4456b',CE='#5b8fc9';
+Object.assign(SIMBOLOS,{
+esperanza:`<circle cx="100" cy="62" r="8" ${L(O,5)}/><path d="M100 70v72M80 84h40M60 112c2 20 18 30 40 30s38-10 40-30M53 120l7-9 9 7M147 120l-7-9-9 7" ${L(T,6)}/>`,
+alegria:`${giro(12,`<path d="M100 52v13" ${L(O,6)}/>`)}<circle cx="100" cy="100" r="26" fill="${O}"/><path d="M88 104q12 13 24 0" ${L(B)}/><circle cx="91" cy="94" r="3" fill="${B}"/><circle cx="109" cy="94" r="3" fill="${B}"/>`,
+amistad:`<circle cx="84" cy="100" r="25" ${L(T,8)}/><circle cx="116" cy="100" r="25" ${L(O,8)}/><path d="M91 76a25 25 0 0 1 17 20" ${L(T,8)}/>`,
+familia:`<path d="M100 56 54 96h12v42h68V96h12z" fill="${T}"/><path d="M118 62h10v18l-10-9z" fill="${T}"/>${coraz(100,110,1.7,'#ffd98a')}`,
+descanso:`<path d="M112 58a30 30 0 1 0 20 50 26 26 0 0 1-20-50z" fill="${O}"/><path d="M66 134a13 13 0 0 1 4-25 18 18 0 0 1 33-4 14 14 0 0 1 21 11 9 9 0 0 1-2 18z" fill="${B}"/>${estr(134,76,8,B)}`,
+silencio:`<path d="M100 60c-20 0-27 16-27 34 0 18-6 24-12 30h78c-6-6-12-12-12-30 0-18-7-34-27-34z" fill="${O}"/><circle cx="100" cy="57" r="6" ${L(T)}/><path d="M60 125h80" ${L(T,5)}/><circle cx="100" cy="134" r="7" fill="${T}"/><path d="M84 92c0-10 4-17 10-20" ${L(B)}/>`,
+escucha:`<path d="M100 140C66 128 52 104 58 80c14-20 70-20 84 0 6 24-8 48-42 60z" fill="#dd8db4"/><path d="M100 138V66M97 136 78 69M103 136l19-67M94 134 62 82M106 134l32-52" ${L(B,3)}/><path d="M86 138h28l-6 8H92z" fill="${T}"/>`,
+palabra:`<path d="M60 64h80a10 10 0 0 1 10 10v38a10 10 0 0 1-10 10h-34l-18 18v-18H60a10 10 0 0 1-10-10V74a10 10 0 0 1 10-10z" fill="${B}"/>${coraz(100,93,2,RO)}`,
+verdad:`<path d="M84 60a16 14 0 0 1 32 0" ${L(T,4)}/><path d="M78 68h44l-8-9H86zM76 132h48v9H76z" fill="${T}"/><path d="M82 68h36l6 64H76z" fill="#ffe9a8"/><path d="M100 86c8 10 12 16 12 23a12 12 0 0 1-24 0c0-7 6-12 12-23z" fill="${O}"/><path d="M82 68l-6 64M118 68l6 64" ${L(T,4)}/>`,
+justicia:`<path d="M100 54 52 80h96z" fill="${O}"/><path d="M58 84h84v7H58zM52 132h96v9H52z" fill="${T}"/><path d="M64 94h11v35H64zM85 94h11v35H85zM105 94h11v35h-11zM126 94h11v35h-11z" fill="${B}"/><circle cx="100" cy="70" r="5" fill="${B}"/>`,
+sabiduria:`<path d="M100 78c-12-10-30-12-48-9v58c18-3 36-1 48 9 12-10 30-12 48-9V69c-18-3-36-1-48 9z" fill="${B}"/><path d="M100 78v58M62 84c10-1 20 1 28 5M62 97c10-1 20 1 28 5M62 110c10-1 20 1 28 5M138 84c-10-1-20 1-28 5M138 97c-10-1-20 1-28 5M138 110c-10-1-20 1-28 5" ${L(T,3)}/>${estr(100,60,11,O)}`,
+humildad:`<path d="M84 144c0-40 8-66 34-74" ${L('#9a7a1c',4)}/>${[[118,66,60],[106,72,10],[113,82,95],[96,84,0],[104,95,85],[89,99,-10],[97,110,80]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="5.5" ry="11" transform="rotate(${r} ${x} ${y})" fill="${O}"/>`).join('')}<path d="M84 132c-10-4-18-12-20-22 12 2 19 10 20 22z" fill="${VE}"/>`,
+generosidad:`<path d="M60 88h80v50H60z" fill="${T}"/><path d="M55 76h90v15H55z" fill="#6455ab"/><path d="M93 76h14v62H93z" fill="${O}"/><path d="M100 75c-24 2-30-20-16-21 9 0 14 12 16 21zM100 75c24 2 30-20 16-21-9 0-14 12-16 21z" fill="none" stroke="${O}" stroke-width="6"/>`,
+servicio:`<g transform="rotate(28 96 88)"><path d="M78 62h34l-4 14c10 10 12 38-2 48H84c-14-10-12-38-2-48z" fill="${T}"/><path d="M80 80c-20 0-20 28-2 30" ${L(T,6)}/><path d="M78 92h36" ${L(O,5)}/></g><path d="M121 80c13 10 14 24 14 36" ${L(CE,6)}/><path d="M122 122h28l-4 22h-20z" fill="${B}"/><path d="M124 130h24l-2 14h-20z" fill="${CE}"/>`,
+fe:`<path d="M84 96h32v44H84z" fill="${B}"/><path d="M84 96h32v7c-4 7-7 0-10 5s-8 12-11 2-8 0-11-3z" fill="#e8dcc0"/><path d="M100 96v-8" ${L(T,3)}/><path d="M100 50c9 13 14 20 14 28a14 14 0 0 1-28 0c0-8 7-14 14-28z" fill="${O}"/><path d="M100 68c4 6 6 9 6 13a6 6 0 0 1-12 0c0-4 3-7 6-13z" fill="${B}"/><path d="M70 141h60" ${L(T,6)}/>`,
+amorpropio:`<ellipse cx="100" cy="86" rx="32" ry="35" fill="${O}"/><ellipse cx="100" cy="86" rx="25" ry="28" fill="${B}"/><path d="M100 121v26" ${L(O,9)}/>${coraz(100,86,1.8,RO)}`,
+limites:`<path d="M52 98h96M52 122h96" ${L(T,6)}/>${[58,79,100,121,142].map(x=>`<path d="M${x-7} 142V86l7-10 7 10v56z" fill="${B}" stroke="${T}" stroke-width="2"/>`).join('')}${[68,111,132].map((x,i)=>`<circle cx="${x}" cy="${68-i%2*6}" r="6" fill="${i%2?O:RO}"/>`).join('')}`,
+libertad:`<path d="M52 82c20-8 36 0 46 16 6-20 22-36 50-38-6 10-10 16-10 24-2 24-20 38-42 38-8 0-14 6-26 12 2-10 6-16 10-20-14-6-20-18-28-32z" fill="${B}"/><path d="M98 98c10-14 24-24 50-38-16 20-20 36-50 38z" fill="${CE}"/><path d="M62 146c20 2 50 0 76-6" ${L(T,4)}/><circle cx="64" cy="87" r="2.6" fill="${T}"/>`,
+cambio:`<path d="M98 98C84 62 54 60 54 80c0 14 20 24 44 18zM102 98c14-36 44-38 44-18 0 14-20 24-44 18z" fill="${O}"/><path d="M98 100c-24 2-34 14-28 28 8 12 24 0 28-28zM102 100c24 2 34 14 28 28-8 12-24 0-28-28z" fill="${RO}"/><circle cx="68" cy="80" r="5" fill="${B}"/><circle cx="132" cy="80" r="5" fill="${B}"/><path d="M100 84v48M100 82c-2-10-6-16-12-20M100 82c2-10 6-16 12-20" ${L(T,4)}/>`,
+comienzo:`<path d="M100 134V92" ${L(VE,6)}/><path d="M100 98c-4-22-20-32-40-30 0 22 16 34 40 30z" fill="${VE}"/><path d="M100 90c2-20 16-30 38-30 0 22-14 34-38 30z" fill="#7cc48f"/><path d="M58 140c10-16 74-16 84 0z" fill="#7a5230"/>`,
+cierre:`<path d="M66 112a34 34 0 0 1 68 0z" fill="${O}"/>${[-60,-30,0,30,60].map(a=>`<path d="M100 64v-9" transform="rotate(${a} 100 112)" ${L(O,5)}/>`).join('')}<path d="M50 113h100" ${L(T,5)}/><path d="M66 125h68M78 137h44" ${L('#d9704f',5)}/>`,
+recuerdo:`<path d="M62 56h76v88H62z" fill="${O}"/><path d="M71 65h58v70H71z" fill="${B}"/><path d="M71 118l18-20 14 14 10-9 16 18v14H71z" fill="#6455ab"/>${coraz(100,84,1.3,RO)}`,
+consuelo:`<path d="M62 92h62v24a26 26 0 0 1-26 26H88a26 26 0 0 1-26-26z" fill="${T}"/><path d="M124 98c22-4 22 26-2 26" ${L(T,6)}/><path d="M80 82c-8-8 8-12 0-22M93 82c-8-8 8-12 0-22M106 82c-8-8 8-12 0-22" ${L(B,4)}/>${coraz(93,114,1.4,'#ffd98a')}`,
+proteccion:`<path d="M100 52c14 10 28 13 42 13 2 40-14 66-42 82-28-16-44-42-42-82 14 0 28-3 42-13z" fill="${T}"/><path d="M100 62c10 7 21 10 32 11 0 30-11 49-32 62z" fill="#6455ab"/>${estr(100,98,22,O)}`,
+perseverancia:`<path d="M80 146 92 54M120 146l-12-92" ${L(T,6)}/><path d="M82 134h36M84 117h32M86 100h28M89 83h22M91 67h18" ${L(O,6)}/>${estr(134,66,10,B)}`,
+disciplina:`<path d="M58 66h84v74H58z" fill="${B}"/><path d="M58 66h84v18H58z" fill="${RO}"/><path d="M76 58v14M124 58v14" ${L(T,6)}/><path d="m76 112 16 15 32-32" ${L(VE,8)}/>`,
+trabajo:`${giro(8,`<path d="M91 52h18l3 18H88z" fill="${T}"/>`)}<circle cx="100" cy="100" r="35" fill="${T}"/><circle cx="100" cy="100" r="22" fill="${O}"/><circle cx="100" cy="100" r="10" fill="${B}"/>`,
+proposito:`<circle cx="98" cy="102" r="42" fill="${RO}"/><circle cx="98" cy="102" r="30" fill="${B}"/><circle cx="98" cy="102" r="18" fill="${RO}"/><circle cx="98" cy="102" r="7" fill="${B}"/><path d="m98 102 40-40" ${L(T,5)}/><path d="M132 68l2-14 12-6v8h8l-6 12z" fill="${O}"/>`,
+rumbo:`<circle cx="100" cy="100" r="45" fill="${B}" stroke="${T}" stroke-width="6"/>${giro(4,`<path d="M100 62v7" ${L(T,4)}/>`)}<g transform="rotate(35 100 100)"><path d="M100 64l10 36H90z" fill="${RO}"/><path d="M100 136l10-36H90z" fill="${T}"/></g><circle cx="100" cy="100" r="4" fill="${B}"/>`,
+decision:`<path d="M100 54v92" ${L('#7a5230',8)}/><path d="M92 64h42l12 11-12 11H92z" fill="${O}"/><path d="M108 94H66l-12 11 12 11h42z" fill="${T}"/><path d="M80 146h40" ${L(VE,6)}/>`,
+prudencia:`<path d="m114 114 28 28" ${L(T,11)}/><circle cx="92" cy="92" r="32" fill="${B}" stroke="${O}" stroke-width="8"/><path d="M74 88a20 20 0 0 1 16-15" ${L(CE,5)}/>${estr(98,99,11,T)}`,
+sencillez:`<ellipse cx="100" cy="132" rx="42" ry="13" fill="${T}"/><ellipse cx="98" cy="109" rx="31" ry="11" fill="#6455ab"/><ellipse cx="102" cy="89" rx="22" ry="9.5" fill="#a996dc"/><ellipse cx="99" cy="72" rx="13" ry="8" fill="${O}"/>`,
+armonia:`<path d="M84 126V68l46-12v58" ${L(T,7)}/><path d="M84 82l46-12V56L84 68z" fill="${T}"/><ellipse cx="74" cy="128" rx="13" ry="10" fill="${O}"/><ellipse cx="120" cy="116" rx="13" ry="10" fill="${O}"/>`,
+creatividad:`<path d="m142 54 6 6-44 52-14-12z" fill="${T}"/><path d="m104 112-14-12-7 7 14 13z" fill="${O}"/><path d="M83 107c-16 2-14 20-30 24 14 14 42 8 44-11z" fill="${RO}"/><circle cx="118" cy="132" r="7" fill="${CE}"/><circle cx="136" cy="118" r="5" fill="${O}"/><circle cx="74" cy="76" r="6" fill="${VE}"/>`,
+curiosidad:`<circle cx="78" cy="80" r="19" ${L(O,9)}/><path d="m92 94 42 42M118 120l12-12M130 132l10-10" ${L(O,9)}/>${estr(130,72,11,T)}`,
+asombro:`<path d="M60 134c10-34 28-52 56-60M72 142c10-26 26-44 48-56M56 116c8-22 24-38 48-46" ${L(B,4)}/><path d="m126 50 6 15 16 1-12 11 4 16-14-8-14 8 4-16-12-11 16-1z" fill="${O}"/>${estr(76,68,7,T)}${estr(136,122,8,T)}`,
+juego:`<path d="M112 50 140 82 100 116 78 72z" fill="${RO}"/><path d="M112 50 100 116 78 72z" fill="${O}"/><path d="M112 50 100 116M78 72l62 10" ${L(T,2.5)}/><path d="M100 116c-4 14-22 6-26 16s-8 12-16 10" ${L(T,3)}/><path d="m78 122-8-6 2 12zM62 136l-9-3 5 11z" fill="${T}"/>`,
+naturaleza:`<path d="M140 56C86 54 54 82 64 130c46 10 78-22 76-74z" fill="${VE}"/><path d="M140 56C104 76 82 100 64 130c46 10 78-22 76-74z" fill="#7cc48f"/><path d="M130 66C100 84 78 108 58 144M96 96l-2-22M82 114l-10-14M94 98l26 2M80 117l24 3" ${L(B,3)}/>`,
+raices:`<circle cx="100" cy="74" r="24" fill="${VE}"/><circle cx="80" cy="84" r="15" fill="${VE}"/><circle cx="120" cy="84" r="15" fill="#7cc48f"/><path d="M94 88h12l2 26H92z" fill="#7a5230"/><path d="M56 114h88" ${L(T,3)}/><path d="M100 112v32M96 114c-4 14-16 12-22 24M104 114c4 14 16 12 22 24M94 114c-12 4-20 2-30 10M106 114c12 4 20 2 30 10" ${L('#7a5230',4)}/>`,
+cuerpo:`<path d="M100 78c-14-12-40-6-40 22 0 26 20 44 32 44 4 0 5-2 8-2s4 2 8 2c12 0 32-18 32-44 0-28-26-34-40-22z" fill="${RO}"/><path d="M100 78c0-10 2-18 8-24" ${L('#7a5230',5)}/><path d="M106 68c4-12 14-16 26-14-2 12-12 18-26 14z" fill="${VE}"/><path d="M71 104c0-10 4-16 12-18" ${L(B,5)}/>`,
+energia:`<path d="M112 48 68 108h26l-8 44 46-62h-27z" fill="${O}"/><path d="M112 48 84 100h22l-20 52 46-62h-27z" fill="#ffdf8c"/><path d="M58 76l10 4M56 96h8M142 124l-10-4M146 104h-8" ${L(T,4)}/>`,
+pausa:`<path d="M60 144V66M140 144V66" ${L('#7a5230',7)}/><circle cx="60" cy="66" r="16" fill="${VE}"/><circle cx="140" cy="66" r="16" fill="${VE}"/><path d="M62 98c14 34 62 34 76 0-8 48-68 48-76 0z" fill="${RO}" stroke="${RO}" stroke-width="4" stroke-linejoin="round"/>`,
+respiracion:`<path d="M52 88h58c18 0 18-26 2-26-8 0-12 6-10 12M52 104h78c20 0 20 28 2 28-8 0-12-6-11-12" ${L(T,6)}/><path d="M60 120h36c14 0 14 22 1 22-6 0-9-4-8-9" ${L(CE,6)}/>`,
+intuicion:`<circle cx="100" cy="98" r="21" fill="${O}"/><path d="M72 80a20 20 0 1 0 0 36 24 24 0 0 1 0-36zM128 80a20 20 0 1 1 0 36 24 24 0 0 0 0-36z" fill="${T}"/>${estr(100,64,8,T)}${estr(100,134,8,T)}`,
+suenos:`<path d="M100 50c-26 0-38 18-36 36 2 16 18 26 26 36h20c8-10 24-20 26-36 2-18-10-36-36-36z" fill="${RO}"/><path d="M100 50c-12 0-18 18-17 36 1 16 7 26 11 36h12c4-10 10-20 11-36 1-18-5-36-17-36z" fill="${O}"/><path d="M90 122l2 10M110 122l-2 10" ${L(T,2.5)}/><path d="M89 131h22l-3 15H92z" fill="#7a5230"/>`,
+aceptacion:`<path d="M112 52c-40 18 14 34-12 52s-30 20-34 40h64c-2-16 22-24 16-44s-36-22-22-48z" fill="${CE}"/><path d="M112 72c-10 12 20 20 6 34M96 122c-8 6-10 10-12 18M118 118c-6 6-8 12-8 22" ${L(B,3)}/><ellipse cx="72" cy="104" rx="14" ry="9" fill="${T}"/><ellipse cx="136" cy="78" rx="10" ry="7" fill="${T}"/>`,
+flexibilidad:`<path d="M80 146c0-40 6-66 34-88M100 146c0-30 6-50 26-66" ${L(VE,8)}/><path d="M77 122l9 1M80 98l9 3M91 76l8 5M98 124l8 1M104 104l8 4" ${L(B,3)}/><path d="M112 60c14-8 26-6 34 4-12 6-24 6-34-4zM124 82c12-4 22 0 26 10-12 2-22 0-26-10zM86 88c-14-6-22-2-28 8 12 4 22 2 28-8z" fill="#7cc48f"/>`,
+fortaleza:`<path d="M72 126c0-34 10-62 32-66 20 2 30 30 28 66z" fill="${T}"/><path d="M104 60c20 2 30 30 28 66h-22c4-24 2-44-6-66z" fill="#6455ab"/><path d="M50 128c10-14 20-14 24 0 8-10 18-10 26 0 8-10 18-10 26 0 6-12 16-12 24 0v14H54z" fill="${CE}"/><path d="M58 104c-6-6-4-12 0-16M144 106c6-6 4-12 0-16" ${L(B,4)}/>`,
+tormenta:`<path d="M68 108a17 17 0 0 1 2-34 24 24 0 0 1 45-7 19 19 0 0 1 20 41z" fill="${T}"/><path d="m104 100-14 24h12l-6 22 24-30h-13l9-16z" fill="${O}"/><path d="M76 120l-5 12M136 118l-5 12M88 118l-2 5" ${L(CE,5)}/>`,
+renovacion:`<path d="M56 122a44 44 0 0 1 88 0" ${L(RO,8)}/><path d="M65 122a35 35 0 0 1 70 0" ${L(O,8)}/><path d="M74 122a26 26 0 0 1 52 0" ${L(VE,8)}/><path d="M83 122a17 17 0 0 1 34 0" ${L(CE,8)}/><path d="M50 134a10 10 0 0 1 8-16 13 13 0 0 1 24 3 8 8 0 0 1 0 13zM118 134a8 8 0 0 1 0-13 13 13 0 0 1 24-3 10 10 0 0 1 8 16z" fill="${B}"/>`,
+dominio:`${giro(8,`<path d="M100 84V54" ${L('#7a5230',6)}/><circle cx="100" cy="54" r="5" fill="${O}"/>`)}<circle cx="100" cy="100" r="29" ${L('#7a5230',8)}/><circle cx="100" cy="100" r="10" fill="${O}"/>`,
+aprendizaje:`<g transform="rotate(45 100 100)"><path d="M88 62h24v58H88z" fill="${O}"/><path d="M96 62h8v58h-8z" fill="#ffdf8c"/><path d="M88 120h24l-12 26z" fill="#f3d9b0"/><path d="m95 135 5 11 5-11z" fill="${T}"/><path d="M88 54h24v8H88z" fill="#9aa3b8"/><path d="M88 54c0-14 24-14 24 0z" fill="${RO}"/></g><path d="M92 144c14-8 22 6 34-2" ${L(T,4)}/>`,
+paz:`<path d="M56 134C80 128 116 104 142 62" ${L('#5d7a3a',4)}/>${[[74,112,-65],[92,98,-55],[110,80,-50],[126,62,-35],[84,136,60],[104,122,50],[122,104,45],[138,84,30]].map(([x,y,r],i)=>`<ellipse cx="${x}" cy="${y}" rx="6.5" ry="14" transform="rotate(${r} ${x} ${y})" fill="${i<4?VE:'#7cc48f'}"/>`).join('')}<circle cx="98" cy="110" r="6" fill="${T}"/><circle cx="118" cy="92" r="6" fill="${T}"/>`,
+comunidad:`${giro(6,`<circle cx="100" cy="60" r="8.5" fill="var(--c)"/><path d="M86 86c0-20 28-20 28 0z" fill="var(--c)"/>`).split('var(--c)').map((s,i,a)=>i<a.length-1?s+[T,O,RO][Math.floor(i/2)%3]:s).join('')}<circle cx="100" cy="100" r="9" fill="${B}"/>`,
+ensenanza:`<path d="M112 74 150 58v30zM88 74 50 58v30z" fill="#ffe9a8"/><path d="M88 84h24l8 54H80z" fill="${B}"/><path d="M86 98h28l2 13H84zM82 124h36l2 14H80z" fill="${RO}"/><path d="M87 66h26v18H87z" fill="${O}"/><path d="M84 66c4-16 28-16 32 0z" fill="${T}"/><path d="M64 142h72" ${L(T,6)}/>`,
+honestidad:`<path d="M74 66h52l22 24-48 54-48-54z" fill="${CE}"/><path d="M74 66 52 90h30zM100 66 82 90h36zM126 66l22 24h-30z" fill="#a9d0f0"/><path d="M82 90h36l-18 54z" fill="${B}"/>${estr(142,62,9,O)}`,
+respeto:`${[0,1].map(k=>`<g transform="${k?'translate(200) scale(-1 1)':''}"><path d="M96 140C62 134 52 98 66 62" ${L('#5d7a3a',4)}/>${[[62,72,-20],[56,92,-40],[60,112,-60],[74,130,-75],[78,76,35],[72,95,20],[78,113,0]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="5" ry="11" transform="rotate(${r} ${x} ${y})" fill="${VE}"/>`).join('')}</g>`).join('')}${estr(100,92,16,O)}`,
+reconciliacion:`<path d="M50 118c14-44 86-44 100 0" ${L(O,8)}/><path d="M50 118h100" ${L(T,7)}/><path d="M68 114V98M84 114V87M100 114V84M116 114V87M132 114V98" ${L(T,4)}/><path d="M54 134q9-7 18 0t18 0 18 0 18 0 18 0" ${L(CE,5)}/>`,
+ternura:`<path d="M100 98c16 0 32 18 30 32-2 12-18 10-30 10s-28 2-30-10c-2-14 14-32 30-32z" fill="${T}"/><ellipse cx="66" cy="98" rx="9" ry="13" transform="rotate(-25 66 98)" fill="${T}"/><ellipse cx="86" cy="76" rx="10" ry="15" transform="rotate(-8 86 76)" fill="${T}"/><ellipse cx="114" cy="76" rx="10" ry="15" transform="rotate(8 114 76)" fill="${T}"/><ellipse cx="134" cy="98" rx="9" ry="13" transform="rotate(25 134 98)" fill="${T}"/>${coraz(100,121,1.3,'#ffb3c4')}`,
+tiempo:`<circle cx="100" cy="100" r="44" fill="${B}" stroke="${O}" stroke-width="7"/>${giro(12,`<path d="M100 64v4" ${L(T,3)}/>`)}<path d="M100 100V74M100 100l18 11" ${L(T,6)}/><circle cx="100" cy="100" r="5" fill="${RO}"/>`,
+oportunidad:`<path d="M72 56h56v84H72z" fill="#a9d0f0"/><circle cx="114" cy="78" r="11" fill="${O}"/><path d="M72 116c16-14 38-12 56-2v26H72z" fill="${VE}"/><path d="M72 56h56v84H72zM100 56v84" ${L(T,4)}/><path d="M72 56 52 66v84l20-10zM128 56l20 10v84l-20-10z" fill="${B}" stroke="${T}" stroke-width="3" stroke-linejoin="round"/>`,
+abundancia:`<circle cx="80" cy="90" r="14" fill="${RO}"/><circle cx="120" cy="90" r="14" fill="${O}"/><circle cx="100" cy="78" r="15" fill="${VE}"/><circle cx="100" cy="96" r="12" fill="#6455ab"/><path d="M52 100h96c-2 26-18 42-48 42s-46-16-48-42z" fill="#a8743c"/><path d="M58 114h84M66 128h68M80 102l4 38M100 102v40M120 102l-4 38" ${L('#7a5230',3)}/>`,
+ligereza:`<path d="M88 146c4-20 2-34-2-44" ${L(VE,5)}/><g transform="translate(-14 -14)">${giro(14,`<path d="M100 96V74M95 70l5 5 5-5M100 68v7" ${L(B,2.4)}/>`)}<circle cx="100" cy="100" r="6" fill="${O}"/></g>${[[132,72,30],[142,96,55],[126,112,40]].map(([x,y,r])=>`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 10V-4M-6-10l6 6 6-6M0-12v8" ${L(T,2.4)}/></g>`).join('')}`,
+humor:`<circle cx="100" cy="100" r="44" fill="${O}"/><path d="M76 106h48c-2 30-46 30-48 0z" fill="${T}"/><path d="M84 124c8-6 24-6 32 0-8 8-24 8-32 0z" fill="${RO}"/><path d="M76 92c2-9 14-9 16 0M108 92c2-9 14-9 16 0" ${L(T,5)}/>`,
+refugio:`<path d="M60 92h80v50H60z" fill="#6455ab"/><path d="M52 80h22v62H52zM126 80h22v62h-22zM86 74h28v40H86z" fill="${T}"/><path d="m48 80 15-22 15 22zM122 80l15-22 15 22zM82 74l18-24 18 24z" fill="${O}"/><path d="M88 142v-16a12 12 0 0 1 24 0v16z" fill="#ffe9a8"/><circle cx="100" cy="90" r="5" fill="#ffe9a8"/>`
+});
 const alas=()=>{let s='';for(let i=0;i<8;i++){const L=88-i*6;s+=`<path d="M0 0C22-13 ${L-18}-12 ${L} 0C${L-20} 9 22 9 0 0Z" transform="translate(116 118) rotate(${-68+i*15})" fill="${i%2?'#fff':'#f1eaff'}" stroke="#8d7cc9" stroke-width=".8"/>`}
  return `<g>${s}</g><g transform="translate(200) scale(-1 1)">${s}</g>`};
 const rayos=(c,y)=>Array.from({length:24},(_,i)=>`<path d="M100 ${y}l-5-190h10z" transform="rotate(${i*15} 100 ${y})" fill="${c}"/>`).join('');
@@ -260,7 +746,7 @@ const conHora=t=>{const d=new Date(t);return `${dia(t)} ${dos(d.getHours())}:${d
 const fecha=t=>new Date(t).toLocaleDateString('es-DO',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const nuevoId=p=>p+Date.now()+Math.random().toString(36).slice(2,6);
 const azar=n=>{const a=[...CARTAS];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n).map(c=>c.id)};
-let tAviso;const avisar=(txt,fn)=>{const a=$('#aviso');a.textContent=txt;a.style.paddingRight=fn?'':'20px';if(fn){const b=document.createElement('button');b.textContent='Deshacer';b.onclick=()=>{fn();a.hidden=true};a.append(b)}a.hidden=false;clearTimeout(tAviso);tAviso=setTimeout(()=>a.hidden=true,fn?7000:3200)};
+let tAviso;const avisar=(txt,fn)=>{const a=$('#aviso');(document.querySelector('dialog[open]')||document.body).append(a);a.textContent=txt;a.style.paddingRight=fn?'':'20px';if(fn){const b=document.createElement('button');b.textContent='Deshacer';b.onclick=()=>{fn();a.hidden=true};a.append(b)}a.hidden=false;clearTimeout(tAviso);tAviso=setTimeout(()=>a.hidden=true,fn?7000:3200)};
 
 /* ================= GOOGLE SHEETS =================
    Tus datos viven en la hoja. En el teléfono solo queda el enlace y el permiso de entrada. */
@@ -335,10 +821,11 @@ const btnFav=c=>{const s=D.fav.includes(c.id);return `<button data-fav="${c.id}"
 const textos=c=>`<div class="bloque"><h3>Mensaje de luz</h3>${parr(c.m)}</div><div class="bloque"><h3>Idea estoica</h3>${parr(c.e)}</div>`;
 const paso=c=>`<div class="bloque"><h3>Un gesto para hoy</h3>${parr(c.a)}</div>`;
 const escribir=(k,q)=>`<div class="pregunta"><p>${q}</p><textarea id="txt-${k}" data-borr="${k}" maxlength="15000" aria-label="Tu reflexión" placeholder="Escribe lo que sientas…">${esc(D.borr[k]||'')}</textarea><button data-guardar="${k}">Guardar en mi diario</button></div>`;
+const AZAR=`<div class="azar"><button data-azar><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3"/></svg>Sacar una carta al azar</button></div>`;
 const vHoy=nueva=>{
  const c=D.dia&&D.dia.f===hoy()&&carta(D.dia.c);
- $('#v-hoy').innerHTML=c?`<div class="dos"><div class="lado"><div class="centro"><h1>Tu carta de hoy</h1><p class="suave" style="margin-top:6px">${fecha(Date.now())}</p></div><div class="carta grande ${nueva===true?'sale':''}">${arte(c)}</div><div class="fila centro">${btnPractica(c)}${btnFav(c)}</div></div><div class="lado">${textos(c)}${escribir('dia',c.q)}${paso(c)}</div></div>`
- :`<div class="centro"><h1>Oráculo de luz y calma</h1><p class="suave" style="margin-top:8px">Respira hondo, piensa en cómo te sientes hoy y toca el mazo.</p></div><div class="mazo"><div class="carta">${DORSO}</div><div class="carta">${DORSO}</div><button class="carta" data-sacar aria-label="Sacar mi carta de hoy">${DORSO}</button></div><div class="centro fila"><button class="oro" data-sacar>Sacar mi carta</button></div><p class="nota centro">Las cartas te ayudan a pensar y a escucharte. No predicen el futuro.</p>`};
+ $('#v-hoy').innerHTML=AZAR+(c?`<div class="dos"><div class="lado"><div class="centro"><h1>Tu carta de hoy</h1><p class="suave" style="margin-top:6px">${fecha(Date.now())}</p></div><div class="carta grande ${nueva===true?'sale':''}">${arte(c)}</div><div class="fila centro">${btnPractica(c)}${btnFav(c)}</div></div><div class="lado">${textos(c)}${escribir('dia',c.q)}${paso(c)}</div></div>`
+ :`<div class="centro"><h1>Oráculo de luz y calma</h1><p class="suave" style="margin-top:8px">Respira hondo, piensa en cómo te sientes hoy y toca el mazo.</p></div><div class="mazo"><div class="carta">${DORSO}</div><div class="carta">${DORSO}</div><button class="carta" data-sacar aria-label="Sacar mi carta de hoy">${DORSO}</button></div><div class="centro fila"><button class="oro" data-sacar>Sacar mi carta de hoy</button></div><p class="nota centro">Las cartas te ayudan a pensar y a escucharte. No predicen el futuro.</p>`)};
 const POS=['Situación','Consejo','Paso a seguir'];
 const vTirada=nueva=>{
  const t=D.tirada,n=t?t.v.filter(Boolean).length:0;
@@ -349,35 +836,49 @@ const filtrar=()=>{let n=0;document.querySelectorAll('.entrada').forEach(a=>{a.h
 const nombres=e=>e.c.map(i=>carta(i).n).join(', ');
 const vDiario=()=>{const l=D.diario;
  $('#v-diario').innerHTML=`<h1>Mi diario</h1><div class="cifras"><span><b>${l.length}</b>${l.length===1?'reflexión':'reflexiones'}</span><span><b>${D.dias}</b>${D.dias===1?'carta del día':'cartas del día'}</span><span><b>${D.min}</b>min de práctica</span></div>${l.length?`<input id="busca" type="search" aria-label="Buscar en el diario" placeholder="Buscar en el diario" value="${esc(busca)}"><p id="sinRes" hidden>No encontré nada con esas palabras.</p>`+l.map(e=>`<article class="entrada"><h3>${nombres(e)}</h3><span class="nota">${fecha(e.t)}${e.c.length>1?', tirada de tres':''}</span>${editando===e.id?`<textarea id="edita" maxlength="15000" aria-label="Editar reflexión">${esc(D.borr.edita??e.x)}</textarea><div class="fila"><button class="oro" data-listo="${esc(e.id)}">Guardar</button><button data-cancelar>Cancelar</button></div>`:`<p>${esc(e.x)}</p><div class="fila"><button data-editar="${esc(e.id)}">Editar</button><button data-borrar="${esc(e.id)}">Borrar</button></div>`}</article>`).join('')+'<div><button data-copiar>Copiar todo el diario</button></div>':`<div class="bloque"><h3>Aún no hay reflexiones</h3><p>Saca tu carta de hoy, responde su pregunta y aparecerá aquí.</p></div><div><button class="oro" data-ir="hoy">Ir a mi carta</button></div>`}`;filtrar()};
-let soloFav=false;
+let soloFav=false,buscaC='';
+const filtrarC=()=>{let n=0;document.querySelectorAll('.todas .carta').forEach(b=>{const c=carta(b.dataset.ver);b.hidden=!normal(c.n+' '+c.m+' '+c.e).includes(normal(buscaC));n+=!b.hidden});const s=$('#sinCarta');if(s)s.hidden=n>0};
 const vCartas=()=>{const l=soloFav?CARTAS.filter(c=>D.fav.includes(c.id)):CARTAS;
- $('#v-cartas').innerHTML=`<h1>Las ${CARTAS.length} cartas</h1><div class="fila"><button data-filtro="0" aria-pressed="${!soloFav}">Todas</button><button data-filtro="1" aria-pressed="${soloFav}">Favoritas (${D.fav.length})</button></div>${l.length?`<div class="todas">${l.map(c=>`<button class="carta" data-ver="${c.id}">${arte(c)}</button>`).join('')}</div>`:'<p>Todavía no tienes favoritas. Abre una carta y añádela.</p>'}`};
+ $('#v-cartas').innerHTML=`<h1>Las ${CARTAS.length} cartas</h1><div class="fila"><button data-filtro="0" aria-pressed="${!soloFav}">Todas</button><button data-filtro="1" aria-pressed="${soloFav}">Favoritas (${D.fav.length})</button></div>${l.length?`<input id="buscaC" type="search" aria-label="Buscar una carta" placeholder="Buscar: calma, enojo, familia…" value="${esc(buscaC)}"><p id="sinCarta" hidden>No encontré cartas con esa palabra.</p><div class="todas">${l.map(c=>`<button class="carta" data-ver="${c.id}">${arte(c)}</button>`).join('')}</div>`:'<p>Todavía no tienes favoritas. Abre una carta y añádela.</p>'}`;filtrarC()};
 let instalar=null;
 const instalada=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const vAjustes=()=>{
  $('#v-ajustes').innerHTML=`<h1>Ajustes</h1><div class="bloque"><h3>Instalar en el celular</h3>${instalada()?'<p>La app ya está instalada en este equipo.</p>':instalar?'<p>Tendrás el icono en tu pantalla de inicio y se abrirá como cualquier app.</p><div><button class="oro" data-instalar>Instalar la app</button></div>':'<p><strong>Android (Chrome):</strong> abre el menú de los tres puntos y toca «Instalar app» o «Añadir a pantalla de inicio».</p><p><strong>iPhone (Safari):</strong> toca el botón Compartir y luego «Añadir a pantalla de inicio».</p>'}</div>${PREVIA?'':`<div class="bloque"><h3>Tus datos</h3><p>Tu diario, cartas, favoritas, prácticas y borradores se guardan en tu hoja de Google Sheets. Para verlos en otro equipo, entra allí con el mismo enlace y la misma clave.</p><div class="fila"><button data-actualizar>Actualizar datos</button><button data-salir>Cerrar sesión</button></div></div>`}`};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalar=e;if(actual()==='ajustes')vAjustes()});
 addEventListener('appinstalled',()=>{instalar=null;avisar('App instalada')});
-const vDetalle=id=>{const c=carta(id),d=$('#detalle');d.firstElementChild.innerHTML=`<button class="cerrar" data-cerrar>Cerrar</button><div class="carta grande">${arte(c)}</div><div class="fila centro">${btnPractica(c)}${btnFav(c)}</div>${textos(c)}<div class="bloque"><h3>Pregunta</h3><p>${c.q}</p></div>${paso(c)}`;if(!d.open){d.showModal();d.scrollTop=0}};
+/* Carta al azar: se puede usar cuantas veces se quiera, sin cambiar la carta del día */
+let salidas=[];
+const vAzar=(id,nueva)=>{const c=carta(id),d=$('#detalle');d.dataset.azar=id;
+ d.firstElementChild.innerHTML=`<div class="fila" style="justify-content:space-between"><button class="oro" data-azar>Sacar otra</button><button data-cerrar>Cerrar</button></div><div class="carta grande ${nueva?'sale':''}">${arte(c)}</div><div class="fila centro">${btnPractica(c)}${btnFav(c)}</div>${textos(c)}${escribir('azar',c.q)}${paso(c)}`;
+ if(!d.open)d.showModal();d.scrollTop=0};
+const vDetalle=id=>{delete $('#detalle').dataset.azar;const c=carta(id),d=$('#detalle');d.firstElementChild.innerHTML=`<button class="cerrar" data-cerrar>Cerrar</button><div class="carta grande">${arte(c)}</div><div class="fila centro">${btnPractica(c)}${btnFav(c)}</div>${textos(c)}<div class="bloque"><h3>Pregunta</h3><p>${c.q}</p></div>${paso(c)}`;if(!d.open){d.showModal();d.scrollTop=0}};
+$('#detalle').addEventListener('close',()=>{document.body.append($('#aviso'));if(actual()==='diario'||actual()==='cartas')pintar()});
 const VISTAS={hoy:vHoy,tirada:vTirada,diario:vDiario,cartas:vCartas,ajustes:vAjustes};
 const actual=()=>VISTAS[location.hash.slice(1)]?location.hash.slice(1):'hoy';
 const pintar=()=>{if(!con&&!PREVIA)return;const a=actual();for(const k in VISTAS)$('#v-'+k).hidden=k!==a;document.querySelectorAll('nav a').forEach(l=>l.hash==='#'+a?l.setAttribute('aria-current','page'):l.removeAttribute('aria-current'));VISTAS[a]()};
 addEventListener('hashchange',()=>{pintar();scrollTo(0,0)});
 
 /* ================= ACCIONES ================= */
-const mandarDiario=(e,ed)=>mandar('diario',{id:e.id,t:e.t,f:conHora(e.t),tipo:e.c.length>1?'Tirada de tres':'Carta del día',c:e.c,n:nombres(e),x:e.x,ed:ed?conHora(Date.now()):e.ed||''});
-const alDiario=(c,x)=>{const t=Date.now(),e={id:nuevoId('r'),t,c:[...c],x};D.diario.unshift(e);mandarDiario(e)};
+const mandarDiario=(e,ed)=>mandar('diario',{id:e.id,t:e.t,f:conHora(e.t),tipo:e.tipo||(e.c.length>1?'Tirada de tres':'Carta'),c:e.c,n:nombres(e),x:e.x,ed:ed?conHora(Date.now()):e.ed||''});
+const alDiario=(c,x,tipo)=>{const t=Date.now(),e={id:nuevoId('r'),t,c:[...c],x,tipo};D.diario.unshift(e);mandarDiario(e)};
 const HACER={
  sacar(){
-  const viejo=(D.borr.dia||'').trim();if(viejo&&D.dia){alDiario([D.dia.c],viejo);avisar('Guardé en tu diario lo que habías dejado escrito')}
+  const viejo=(D.borr.dia||'').trim();if(viejo&&D.dia){alDiario([D.dia.c],viejo,'Carta del día');avisar('Guardé en tu diario lo que habías dejado escrito')}
   delete D.borr.dia;const c=azar(1)[0];D.dia={f:hoy(),c};D.dias++;mandar('dia',{f:D.dia.f,c,n:carta(c).n});if(viejo)mandarEstado();vHoy(true);scrollTo(0,0)},
+ azar(){
+  const d=$('#detalle'),x=(D.borr.azar||'').trim(),ant=carta(D.borr.azarCarta);
+  if(x&&ant){alDiario([ant.id],x,'Carta al azar');avisar('Guardé en tu diario lo que habías dejado escrito')}
+  if('azar' in D.borr||'azarCarta' in D.borr){delete D.borr.azar;delete D.borr.azarCarta;mandarEstado()}
+  /* No repite cartas hasta que hayan salido casi todas */
+  if(salidas.length>=CARTAS.length-1)salidas=salidas.slice(-1);
+  const id=azar(CARTAS.length).find(i=>!salidas.includes(i)&&i!==D.dia?.c)||azar(1)[0];salidas.push(id);vAzar(id,true)},
  voltear(i){D.tirada??={c:azar(3),v:[0,0,0]};D.tirada.v[i]=1;mandarEstado();vTirada(+i)},
  otra(){const v=D.tirada,b=D.borr.tirada;D.tirada=null;delete D.borr.tirada;mandarEstado();vTirada();scrollTo(0,0);avisar('Mazo barajado',()=>{D.tirada=v;if(b)D.borr.tirada=b;mandarEstado();pintar()})},
  ver:vDetalle,
  cerrar(){$('#detalle').close()},
  fav(id){const si=!D.fav.includes(id);D.fav=si?[...D.fav,id]:D.fav.filter(x=>x!==id);mandar('fav',{c:id,n:carta(id).n,si,f:hoy()});const b=document.querySelectorAll(`[data-fav="${id}"]`);b.forEach(x=>{x.setAttribute('aria-pressed',si);x.textContent=si?'En favoritas':'Añadir a favoritas'});if(actual()==='cartas')vCartas()},
  guardar(k){const x=$('#txt-'+k).value.trim();if(!x)return avisar('Escribe algo antes de guardar');
-  alDiario(k==='dia'?[D.dia.c]:D.tirada.c,x);delete D.borr[k];mandarEstado();$('#txt-'+k).value='';avisar('Añadido a tu diario')},
+  alDiario(k==='dia'?[D.dia.c]:k==='azar'?[$('#detalle').dataset.azar]:D.tirada.c,x,{dia:'Carta del día',azar:'Carta al azar',tirada:'Tirada de tres'}[k]);delete D.borr[k];if(k==='azar')delete D.borr.azarCarta;mandarEstado();$('#txt-'+k).value='';avisar('Añadido a tu diario')},
  editar(id){editando=id;delete D.borr.edita;vDiario();$('#edita').focus()},
  cancelar(){editando=null;if('edita' in D.borr){delete D.borr.edita;mandarEstado()}vDiario()},
  listo(id){const x=$('#edita').value.trim();if(!x)return avisar('La reflexión está vacía');const e=D.diario.find(e=>e.id===id);e.x=x;mandarDiario(e,true);HACER.cancelar()},
@@ -391,8 +892,8 @@ const HACER={
  salir(){if(pend.length||tBorr)return avisar('Espera a que se guarden tus cambios');anotar(LLAVE,{url:con.url});D=VACIO();pedirClave()}
 };
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;for(const k in b.dataset)if(HACER[k])return HACER[k](b.dataset[k])});
-document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='busca'){busca=t.value;return filtrar()}
- const k=t.dataset.borr||(t.id==='edita'&&'edita');if(k){D.borr[k]=t.value;clearTimeout(tBorr);tBorr=setTimeout(mandarEstado,1500)}});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='busca'){busca=t.value;return filtrar()}if(t.id==='buscaC'){buscaC=t.value;return filtrarC()}
+ const k=t.dataset.borr||(t.id==='edita'&&'edita');if(k){D.borr[k]=t.value;if(k==='azar')D.borr.azarCarta=$('#detalle').dataset.azar;clearTimeout(tBorr);tBorr=setTimeout(mandarEstado,1500)}});
 
 /* ================= PRÁCTICA GUIADA ================= */
 let P=null,min=2,ini=0,tic=null,ultima='',luz=null;
