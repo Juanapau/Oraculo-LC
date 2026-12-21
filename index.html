@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Oráculo de luz y calma</title>
-<meta name="claude:search" content="App en español con un oráculo de 77 cartas originales que mezcla ángeles, meditación y estoicismo. Se saca una carta al azar cuando se quiera, una carta del día, se hace una tirada de tres, se sigue una respiración o meditación guiada con temporizador y se escribe un diario. Se instala en el celular y guarda en Google Sheets. Fondo azul noche, cartas lila y detalles dorados. También: cartas de ángeles, cartas de reflexión, tarot de meditación.">
+<meta name="claude:search" content="App en español con un oráculo de 77 cartas originales que mezcla ángeles, meditación y estoicismo. Un mazo cerrado se voltea para sacar una carta al azar; se hace una tirada de tres, se sigue una respiración o meditación guiada con temporizador y se escribe un diario. Se instala en el celular y guarda en Google Sheets. Fondo azul noche, cartas lila y detalles dorados. También: cartas de ángeles, cartas de reflexión, tarot de meditación.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#17143a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -37,6 +37,7 @@ main{max-width:1040px;margin:auto;padding:22px max(18px,env(safe-area-inset-righ
 <body>
 <style>
 #estado{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 16px;font-size:14px;font-weight:600;color:var(--suave);min-height:40px;text-align:center}
+#estado:empty{display:none}
 #estado.mal{background:var(--oro);color:var(--oscuro)}
 #estado button{min-height:40px;padding:4px 16px;background:var(--oscuro);color:var(--tinta)}
 </style>
@@ -57,10 +58,13 @@ main{max-width:1040px;margin:auto;padding:22px max(18px,env(safe-area-inset-righ
 .pregunta p{font:400 21px/1.3 Marcellus,Georgia,serif}
 .pregunta textarea{background:#fff;color:var(--oscuro)}
 .pregunta button{background:var(--oscuro);color:var(--tinta);justify-self:start}
-.azar{display:grid;justify-items:center}.azar button{background:var(--lila);color:var(--oscuro);min-height:54px;border-radius:27px;padding:8px 26px;font-size:18px;display:flex;align-items:center;gap:10px}
-.azar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.voltea{position:relative;width:min(68vw,270px);margin:auto;transform-style:preserve-3d}
+.voltea .carta{width:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.voltea .dorso{position:absolute;inset:0;transform:rotateY(180deg)}
+.gira{animation:voltear 1s cubic-bezier(.3,.1,.2,1)}
+@keyframes voltear{from{transform:perspective(1000px) rotateY(180deg)}to{transform:perspective(1000px) rotateY(0)}}
 .dos,.lado{display:grid;gap:24px;align-content:start}
-@media(min-width:860px){.dos{grid-template-columns:330px minmax(0,1fr);gap:52px}.dos>.lado:first-child{position:sticky;top:96px;align-self:start}.dos .grande{width:300px}}
+@media(min-width:860px){.dos{grid-template-columns:330px minmax(0,1fr);gap:52px}.dos>.lado:first-child{position:sticky;top:96px;align-self:start}.dos .voltea{width:300px}}
 </style>
 <main>
 <section id="v-entrar" class="angosto" hidden>
@@ -769,15 +773,15 @@ const pedir=async(url,cuerpo)=>{
  if(!r.ok)throw Object.assign(new Error(r.error||'Google Sheets no respondió bien.'),{sesion:!!r.sesion});
  return r};
 const pintarEstado=()=>{const e=$('#estado');e.className=falla?'mal':'';
- if(PREVIA){e.textContent='Vista previa: aquí se guarda solo en este navegador. La app instalada guarda en Google Sheets.';return}
- if(!con){e.textContent='';return}
- e.textContent=falla?`${falla} ${pend.length?(pend.length===1?'Hay 1 cambio':`Hay ${pend.length} cambios`)+' sin guardar. No cierres la app.':''}`:pend.length?'Guardando en Google Sheets…':'Todo guardado en Google Sheets';
- if(falla){const b=document.createElement('button');b.textContent='Reintentar';b.onclick=()=>pend.length?procesar():recargar();e.append(b)}};
+ /* Solo avisa si algo no se pudo guardar */
+ if(PREVIA||!con||!falla){e.textContent='';return}
+ e.textContent=`${falla} ${pend.length?(pend.length===1?'Hay 1 cambio':`Hay ${pend.length} cambios`)+' sin guardar. No cierres la app.':''}`;
+ {const b=document.createElement('button');b.textContent='Reintentar';b.onclick=()=>pend.length?procesar():recargar();e.append(b)}};
 const procesar=async()=>{
  if(enviando||!pend.length||!con)return;
  enviando=true;clearTimeout(tRe);falla='';pintarEstado();
  try{while(pend.length){const op=pend[0];op.sale=true;const r=await pedir(con.url,{...op.d,accion:op.a,token:con.token});pend.shift();
-   if(op.a==='dia'&&r.dia&&D.dia&&r.dia.c!==D.dia.c&&carta(r.dia.c)){D.dia=r.dia;D.dias--;pintar();avisar('Ya habías sacado esta carta hoy en otro equipo')}}
+   if(op.a==='dia'&&r.dia&&D.dia&&r.dia.c!==D.dia.c&&carta(r.dia.c)){D.dia=r.dia;D.dias--}}
  }catch(e){pend[0]&&(pend[0].sale=false);falla=e.message;
   if(e.sesion){enviando=false;pedirClave(e.message);return}
   tRe=setTimeout(procesar,15000)}
@@ -821,11 +825,14 @@ const btnFav=c=>{const s=D.fav.includes(c.id);return `<button data-fav="${c.id}"
 const textos=c=>`<div class="bloque"><h3>Mensaje de luz</h3>${parr(c.m)}</div><div class="bloque"><h3>Idea estoica</h3>${parr(c.e)}</div>`;
 const paso=c=>`<div class="bloque"><h3>Un gesto para hoy</h3>${parr(c.a)}</div>`;
 const escribir=(k,q)=>`<div class="pregunta"><p>${q}</p><textarea id="txt-${k}" data-borr="${k}" maxlength="15000" aria-label="Tu reflexión" placeholder="Escribe lo que sientas…">${esc(D.borr[k]||'')}</textarea><button data-guardar="${k}">Guardar en mi diario</button></div>`;
-const AZAR=`<div class="azar"><button data-azar><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3"/></svg>Sacar una carta al azar</button></div>`;
+/* El inicio siempre abre con el mazo cerrado. "abierta" es la carta volteada en este momento. */
+let abierta=null,salidas=[];
 const vHoy=nueva=>{
- const c=D.dia&&D.dia.f===hoy()&&carta(D.dia.c);
- $('#v-hoy').innerHTML=AZAR+(c?`<div class="dos"><div class="lado"><div class="centro"><h1>Tu carta de hoy</h1><p class="suave" style="margin-top:6px">${fecha(Date.now())}</p></div><div class="carta grande ${nueva===true?'sale':''}">${arte(c)}</div><div class="fila centro">${btnPractica(c)}${btnFav(c)}</div></div><div class="lado">${textos(c)}${escribir('dia',c.q)}${paso(c)}</div></div>`
- :`<div class="centro"><h1>Oráculo de luz y calma</h1><p class="suave" style="margin-top:8px">Respira hondo, piensa en cómo te sientes hoy y toca el mazo.</p></div><div class="mazo"><div class="carta">${DORSO}</div><div class="carta">${DORSO}</div><button class="carta" data-sacar aria-label="Sacar mi carta de hoy">${DORSO}</button></div><div class="centro fila"><button class="oro" data-sacar>Sacar mi carta de hoy</button></div><p class="nota centro">Las cartas te ayudan a pensar y a escucharte. No predicen el futuro.</p>`)};
+ const c=abierta&&carta(abierta);
+ $('#v-hoy').innerHTML=c?`<div class="dos"><div class="lado"><div class="voltea ${nueva===true?'gira':''}"><div class="carta grande">${arte(c)}</div><div class="carta grande dorso" aria-hidden="true">${DORSO}</div></div><div class="fila centro"><button class="oro" data-azar>Sacar otra carta al azar</button><button data-mazo>Volver al mazo</button></div></div><div class="lado">${textos(c)}<div class="fila">${btnPractica(c)}${btnFav(c)}</div>${escribir('azar',c.q)}${paso(c)}</div></div>`
+ :`<div class="centro"><h1>Oráculo de luz y calma</h1><p class="suave" style="margin-top:8px">Respira hondo, piensa en cómo te sientes hoy y saca una carta.</p></div><div class="mazo"><div class="carta">${DORSO}</div><div class="carta">${DORSO}</div><button class="carta" data-azar aria-label="Sacar una carta al azar">${DORSO}</button></div><div class="centro fila"><button class="oro" data-azar>Sacar una carta al azar</button></div><p class="nota centro">Las cartas te ayudan a pensar y a escucharte. No predicen el futuro.</p>`};
+/* Vuelve al mazo cerrado, salvo que haya algo a medio escribir */
+const cerrarCarta=()=>{if(!(D.borr.azar||'').trim())abierta=null};
 const POS=['Situación','Consejo','Paso a seguir'];
 const vTirada=nueva=>{
  const t=D.tirada,n=t?t.v.filter(Boolean).length:0;
@@ -835,7 +842,7 @@ const normal=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const filtrar=()=>{let n=0;document.querySelectorAll('.entrada').forEach(a=>{a.hidden=!normal(a.textContent).includes(normal(busca));n+=!a.hidden});const s=$('#sinRes');if(s)s.hidden=n>0};
 const nombres=e=>e.c.map(i=>carta(i).n).join(', ');
 const vDiario=()=>{const l=D.diario;
- $('#v-diario').innerHTML=`<h1>Mi diario</h1><div class="cifras"><span><b>${l.length}</b>${l.length===1?'reflexión':'reflexiones'}</span><span><b>${D.dias}</b>${D.dias===1?'carta del día':'cartas del día'}</span><span><b>${D.min}</b>min de práctica</span></div>${l.length?`<input id="busca" type="search" aria-label="Buscar en el diario" placeholder="Buscar en el diario" value="${esc(busca)}"><p id="sinRes" hidden>No encontré nada con esas palabras.</p>`+l.map(e=>`<article class="entrada"><h3>${nombres(e)}</h3><span class="nota">${fecha(e.t)}${e.c.length>1?', tirada de tres':''}</span>${editando===e.id?`<textarea id="edita" maxlength="15000" aria-label="Editar reflexión">${esc(D.borr.edita??e.x)}</textarea><div class="fila"><button class="oro" data-listo="${esc(e.id)}">Guardar</button><button data-cancelar>Cancelar</button></div>`:`<p>${esc(e.x)}</p><div class="fila"><button data-editar="${esc(e.id)}">Editar</button><button data-borrar="${esc(e.id)}">Borrar</button></div>`}</article>`).join('')+'<div><button data-copiar>Copiar todo el diario</button></div>':`<div class="bloque"><h3>Aún no hay reflexiones</h3><p>Saca tu carta de hoy, responde su pregunta y aparecerá aquí.</p></div><div><button class="oro" data-ir="hoy">Ir a mi carta</button></div>`}`;filtrar()};
+ $('#v-diario').innerHTML=`<h1>Mi diario</h1><div class="cifras"><span><b>${l.length}</b>${l.length===1?'reflexión':'reflexiones'}</span><span><b>${D.dias}</b>${D.dias===1?'día con carta':'días con carta'}</span><span><b>${D.min}</b>min de práctica</span></div>${l.length?`<input id="busca" type="search" aria-label="Buscar en el diario" placeholder="Buscar en el diario" value="${esc(busca)}"><p id="sinRes" hidden>No encontré nada con esas palabras.</p>`+l.map(e=>`<article class="entrada"><h3>${nombres(e)}</h3><span class="nota">${fecha(e.t)}${e.c.length>1?', tirada de tres':''}</span>${editando===e.id?`<textarea id="edita" maxlength="15000" aria-label="Editar reflexión">${esc(D.borr.edita??e.x)}</textarea><div class="fila"><button class="oro" data-listo="${esc(e.id)}">Guardar</button><button data-cancelar>Cancelar</button></div>`:`<p>${esc(e.x)}</p><div class="fila"><button data-editar="${esc(e.id)}">Editar</button><button data-borrar="${esc(e.id)}">Borrar</button></div>`}</article>`).join('')+'<div><button data-copiar>Copiar todo el diario</button></div>':`<div class="bloque"><h3>Aún no hay reflexiones</h3><p>Saca una carta, responde su pregunta y aparecerá aquí.</p></div><div><button class="oro" data-ir="hoy">Sacar una carta</button></div>`}`;filtrar()};
 let soloFav=false,buscaC='';
 const filtrarC=()=>{let n=0;document.querySelectorAll('.todas .carta').forEach(b=>{const c=carta(b.dataset.ver);b.hidden=!normal(c.n+' '+c.m+' '+c.e).includes(normal(buscaC));n+=!b.hidden});const s=$('#sinCarta');if(s)s.hidden=n>0};
 const vCartas=()=>{const l=soloFav?CARTAS.filter(c=>D.fav.includes(c.id)):CARTAS;
@@ -843,42 +850,40 @@ const vCartas=()=>{const l=soloFav?CARTAS.filter(c=>D.fav.includes(c.id)):CARTAS
 let instalar=null;
 const instalada=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const vAjustes=()=>{
- $('#v-ajustes').innerHTML=`<h1>Ajustes</h1><div class="bloque"><h3>Instalar en el celular</h3>${instalada()?'<p>La app ya está instalada en este equipo.</p>':instalar?'<p>Tendrás el icono en tu pantalla de inicio y se abrirá como cualquier app.</p><div><button class="oro" data-instalar>Instalar la app</button></div>':'<p><strong>Android (Chrome):</strong> abre el menú de los tres puntos y toca «Instalar app» o «Añadir a pantalla de inicio».</p><p><strong>iPhone (Safari):</strong> toca el botón Compartir y luego «Añadir a pantalla de inicio».</p>'}</div>${PREVIA?'':`<div class="bloque"><h3>Tus datos</h3><p>Tu diario, cartas, favoritas, prácticas y borradores se guardan en tu hoja de Google Sheets. Para verlos en otro equipo, entra allí con el mismo enlace y la misma clave.</p><div class="fila"><button data-actualizar>Actualizar datos</button><button data-salir>Cerrar sesión</button></div></div>`}`};
+ $('#v-ajustes').innerHTML=`<h1>Ajustes</h1><div class="bloque"><h3>Instalar en el celular</h3>${instalada()?'<p>La app ya está instalada en este equipo.</p>':instalar?'<p>Tendrás el icono en tu pantalla de inicio y se abrirá como cualquier app.</p><div><button class="oro" data-instalar>Instalar la app</button></div>':'<p><strong>Android (Chrome):</strong> abre el menú de los tres puntos y toca «Instalar app» o «Añadir a pantalla de inicio».</p><p><strong>iPhone (Safari):</strong> toca el botón Compartir y luego «Añadir a pantalla de inicio».</p>'}</div>${PREVIA?'<p class="nota">Vista previa: aquí se guarda solo en este navegador. La app instalada guarda en Google Sheets.</p>':`<div class="bloque"><h3>Tus datos</h3><p>Tu diario, cartas, favoritas, prácticas y borradores se guardan en tu hoja de Google Sheets. Para verlos en otro equipo, entra allí con el mismo enlace y la misma clave.</p><div class="fila"><button data-actualizar>Actualizar datos</button><button data-salir>Cerrar sesión</button></div></div>`}`};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalar=e;if(actual()==='ajustes')vAjustes()});
 addEventListener('appinstalled',()=>{instalar=null;avisar('App instalada')});
-/* Carta al azar: se puede usar cuantas veces se quiera, sin cambiar la carta del día */
-let salidas=[];
-const vAzar=(id,nueva)=>{const c=carta(id),d=$('#detalle');d.dataset.azar=id;
- d.firstElementChild.innerHTML=`<div class="fila" style="justify-content:space-between"><button class="oro" data-azar>Sacar otra</button><button data-cerrar>Cerrar</button></div><div class="carta grande ${nueva?'sale':''}">${arte(c)}</div><div class="fila centro">${btnPractica(c)}${btnFav(c)}</div>${textos(c)}${escribir('azar',c.q)}${paso(c)}`;
- if(!d.open)d.showModal();d.scrollTop=0};
-const vDetalle=id=>{delete $('#detalle').dataset.azar;const c=carta(id),d=$('#detalle');d.firstElementChild.innerHTML=`<button class="cerrar" data-cerrar>Cerrar</button><div class="carta grande">${arte(c)}</div><div class="fila centro">${btnPractica(c)}${btnFav(c)}</div>${textos(c)}<div class="bloque"><h3>Pregunta</h3><p>${c.q}</p></div>${paso(c)}`;if(!d.open){d.showModal();d.scrollTop=0}};
+const vDetalle=id=>{const c=carta(id),d=$('#detalle');d.firstElementChild.innerHTML=`<button class="cerrar" data-cerrar>Cerrar</button><div class="carta grande">${arte(c)}</div><div class="fila centro">${btnPractica(c)}${btnFav(c)}</div>${textos(c)}<div class="bloque"><h3>Pregunta</h3><p>${c.q}</p></div>${paso(c)}`;if(!d.open){d.showModal();d.scrollTop=0}};
 $('#detalle').addEventListener('close',()=>{document.body.append($('#aviso'));if(actual()==='diario'||actual()==='cartas')pintar()});
 const VISTAS={hoy:vHoy,tirada:vTirada,diario:vDiario,cartas:vCartas,ajustes:vAjustes};
 const actual=()=>VISTAS[location.hash.slice(1)]?location.hash.slice(1):'hoy';
 const pintar=()=>{if(!con&&!PREVIA)return;const a=actual();for(const k in VISTAS)$('#v-'+k).hidden=k!==a;document.querySelectorAll('nav a').forEach(l=>l.hash==='#'+a?l.setAttribute('aria-current','page'):l.removeAttribute('aria-current'));VISTAS[a]()};
-addEventListener('hashchange',()=>{pintar();scrollTo(0,0)});
+addEventListener('hashchange',()=>{if(actual()==='hoy')cerrarCarta();pintar();scrollTo(0,0)});
 
 /* ================= ACCIONES ================= */
 const mandarDiario=(e,ed)=>mandar('diario',{id:e.id,t:e.t,f:conHora(e.t),tipo:e.tipo||(e.c.length>1?'Tirada de tres':'Carta'),c:e.c,n:nombres(e),x:e.x,ed:ed?conHora(Date.now()):e.ed||''});
 const alDiario=(c,x,tipo)=>{const t=Date.now(),e={id:nuevoId('r'),t,c:[...c],x,tipo};D.diario.unshift(e);mandarDiario(e)};
 const HACER={
- sacar(){
-  const viejo=(D.borr.dia||'').trim();if(viejo&&D.dia){alDiario([D.dia.c],viejo,'Carta del día');avisar('Guardé en tu diario lo que habías dejado escrito')}
-  delete D.borr.dia;const c=azar(1)[0];D.dia={f:hoy(),c};D.dias++;mandar('dia',{f:D.dia.f,c,n:carta(c).n});if(viejo)mandarEstado();vHoy(true);scrollTo(0,0)},
  azar(){
-  const d=$('#detalle'),x=(D.borr.azar||'').trim(),ant=carta(D.borr.azarCarta);
-  if(x&&ant){alDiario([ant.id],x,'Carta al azar');avisar('Guardé en tu diario lo que habías dejado escrito')}
-  if('azar' in D.borr||'azarCarta' in D.borr){delete D.borr.azar;delete D.borr.azarCarta;mandarEstado()}
+  const x=(D.borr.azar||'').trim(),ant=carta(D.borr.azarCarta),v=(D.borr.dia||'').trim();
+  if(x&&ant)alDiario([ant.id],x,'Carta al azar');
+  if(v&&D.dia)alDiario([D.dia.c],v,'Carta del día');
+  if((x&&ant)||(v&&D.dia))avisar('Guardé en tu diario lo que habías dejado escrito');
+  if(['azar','azarCarta','dia'].some(k=>k in D.borr)){delete D.borr.azar;delete D.borr.azarCarta;delete D.borr.dia;mandarEstado()}
   /* No repite cartas hasta que hayan salido casi todas */
   if(salidas.length>=CARTAS.length-1)salidas=salidas.slice(-1);
-  const id=azar(CARTAS.length).find(i=>!salidas.includes(i)&&i!==D.dia?.c)||azar(1)[0];salidas.push(id);vAzar(id,true)},
+  const id=azar(CARTAS.length).find(i=>!salidas.includes(i));salidas.push(id);abierta=id;
+  /* La primera carta de cada día queda anotada en la hoja CartaDelDia */
+  if(D.dia?.f!==hoy()){D.dia={f:hoy(),c:id};D.dias++;mandar('dia',{f:D.dia.f,c:id,n:carta(id).n})}
+  vHoy(true);scrollTo(0,0)},
+ mazo(){abierta=null;vHoy();scrollTo(0,0)},
  voltear(i){D.tirada??={c:azar(3),v:[0,0,0]};D.tirada.v[i]=1;mandarEstado();vTirada(+i)},
  otra(){const v=D.tirada,b=D.borr.tirada;D.tirada=null;delete D.borr.tirada;mandarEstado();vTirada();scrollTo(0,0);avisar('Mazo barajado',()=>{D.tirada=v;if(b)D.borr.tirada=b;mandarEstado();pintar()})},
  ver:vDetalle,
  cerrar(){$('#detalle').close()},
  fav(id){const si=!D.fav.includes(id);D.fav=si?[...D.fav,id]:D.fav.filter(x=>x!==id);mandar('fav',{c:id,n:carta(id).n,si,f:hoy()});const b=document.querySelectorAll(`[data-fav="${id}"]`);b.forEach(x=>{x.setAttribute('aria-pressed',si);x.textContent=si?'En favoritas':'Añadir a favoritas'});if(actual()==='cartas')vCartas()},
  guardar(k){const x=$('#txt-'+k).value.trim();if(!x)return avisar('Escribe algo antes de guardar');
-  alDiario(k==='dia'?[D.dia.c]:k==='azar'?[$('#detalle').dataset.azar]:D.tirada.c,x,{dia:'Carta del día',azar:'Carta al azar',tirada:'Tirada de tres'}[k]);delete D.borr[k];if(k==='azar')delete D.borr.azarCarta;mandarEstado();$('#txt-'+k).value='';avisar('Añadido a tu diario')},
+  alDiario(k==='azar'?[abierta]:D.tirada.c,x,k==='azar'?'Carta al azar':'Tirada de tres');delete D.borr[k];if(k==='azar')delete D.borr.azarCarta;mandarEstado();$('#txt-'+k).value='';avisar('Añadido a tu diario')},
  editar(id){editando=id;delete D.borr.edita;vDiario();$('#edita').focus()},
  cancelar(){editando=null;if('edita' in D.borr){delete D.borr.edita;mandarEstado()}vDiario()},
  listo(id){const x=$('#edita').value.trim();if(!x)return avisar('La reflexión está vacía');const e=D.diario.find(e=>e.id===id);e.x=x;mandarDiario(e,true);HACER.cancelar()},
@@ -892,8 +897,9 @@ const HACER={
  salir(){if(pend.length||tBorr)return avisar('Espera a que se guarden tus cambios');anotar(LLAVE,{url:con.url});D=VACIO();pedirClave()}
 };
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;for(const k in b.dataset)if(HACER[k])return HACER[k](b.dataset[k])});
+$('#menu').addEventListener('click',e=>{if(e.target.closest('a')?.hash==='#hoy'&&actual()==='hoy'){cerrarCarta();vHoy();scrollTo(0,0)}});
 document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='busca'){busca=t.value;return filtrar()}if(t.id==='buscaC'){buscaC=t.value;return filtrarC()}
- const k=t.dataset.borr||(t.id==='edita'&&'edita');if(k){D.borr[k]=t.value;if(k==='azar')D.borr.azarCarta=$('#detalle').dataset.azar;clearTimeout(tBorr);tBorr=setTimeout(mandarEstado,1500)}});
+ const k=t.dataset.borr||(t.id==='edita'&&'edita');if(k){D.borr[k]=t.value;if(k==='azar')D.borr.azarCarta=abierta;clearTimeout(tBorr);tBorr=setTimeout(mandarEstado,1500)}});
 
 /* ================= PRÁCTICA GUIADA ================= */
 let P=null,min=2,ini=0,tic=null,ultima='',luz=null;
@@ -920,9 +926,10 @@ $('#pCerrar').onclick=()=>$('#practica').close();
 $('#practica').addEventListener('close',()=>{parar();if(actual()==='diario')pintar()});
 
 /* ================= INICIO ================= */
-let diaVisto=hoy();
+let diaVisto=hoy(),oculta=0;
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){if(tBorr)mandarEstado();return}
+ if(document.hidden){oculta=Date.now();if(tBorr)mandarEstado();return}
+ if(Date.now()-oculta>300000&&actual()==='hoy'&&abierta){cerrarCarta();if(!abierta)vHoy()}
  if(hoy()!==diaVisto){diaVisto=hoy();pintar()}
  if(Date.now()-cargado>300000)recargar()});
 if('serviceWorker' in navigator&&!PREVIA)navigator.serviceWorker.register('sw.js').catch(()=>{});
